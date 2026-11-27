@@ -5,32 +5,49 @@
 **Versão:** `1.0.33` (candidato, 25/11/2026). A fonte de versão em
 `Directory.Build.props` aponta para 1.0.33.
 
-- **Gate atual em 27/11/2026, HEAD `b16812b` com o teste do M1 (relatado pelo
-  lead; não reexecutado nesta atualização):** 460 testes aprovados (75 App +
-  385 Core), build Debug 0 avisos/0 erros e Release 0 avisos/0 erros, smoke
-  1020×780 pt/en. O gate anterior, sem o M1, tinha 457 testes (75 App + 382
-  Core). O escopo da mudança é de 11 arquivos: 8 modificados +
+- **Gate atual em 27/11/2026, commit `e948c12` (relatado pelo lead; não
+  reexecutado nesta atualização):** 463 testes aprovados (75 App + 388 Core),
+  build Debug 0 avisos/0 erros e Release 0 avisos/0 erros. Gates anteriores:
+  462 (75 App + 387 Core), 460 (HEAD `b16812b` com o teste do M1) e 457 (75 App +
+  382 Core, antes do M1). O escopo da mudança é de 11 arquivos: 8 modificados +
   `DisplayDiagnostics.cs`, `DisplayCallTestHelpers.cs` e
   `DisplayTopologyApplyFallbackTests.cs`.
 - **M1 fechado:** caso negativo da theory do gate de rescue com `Committed` e
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
   agora falha.
-- **Instalador 1.0.33 regerado (vigente):** existe em
-  `artifacts/installer-1.0.33/e8fe5285bb4049768a478e356a9f95ad/output/CouchPad-Setup-1.0.33-win-x64.exe`
-  (84.340.703 bytes, SHA-256
-  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`), gerado a
-  partir de árvore limpa no commit `9c68bf8`; App e rescue `1.0.33.0`, product
-  version `1.0.33+9c68bf8`, smoke exit 0, journal ausente e `settings.json`
-  preservado; instalado por cima da 1.0.33 de 25/11. Tamanho, SHA-256, commit e
-  horário conferem com `install-record-1.0.33.txt` e com o `.sha256` no mesmo
-  diretório.
+- **Correção de escala (D088):** a identidade de DPI vem do EDID (serial string
+  0xFF, serial number em decimal e, por último, o nome do monitor); antes o
+  prefixo saía `SAM7167SAMSUNG` e a chave de DPI não era achada, deixando a TV
+  no 250% recomendado do Windows sem evento de escala. `FindKey` exige prefixo
+  seguido de `_` e recusa quando há mais de uma chave correspondente, com motivo
+  `dpi-key-ambiguous`; o App registra `scale-skip` com motivo e `scale-apply` com
+  percentual e resultado, e o diagnóstico só sai com `DiagnosticsEnabled`
+  ligado (o seam de teste não escreve no log real). Limitação: mapping/lista não
+  representam 225 e 250; perfis só aceitam 100/125/150/175/200.
+- **Instalador 1.0.33 de `e948c12` (artefato do release, NÃO instalado):**
+  existe em
+  `artifacts/installer-1.0.33/e7fb034e29194703a7e45a6691a9628b/output/CouchPad-Setup-1.0.33-win-x64.exe`
+  (84.371.226 bytes, SHA-256
+  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), gerado
+  de worktree limpo no commit `e948c12`, product version `1.0.33+e948c12`.
+  Tamanho, SHA-256 e commit conferem com `install-record-1.0.33.txt` e com o
+  `.sha256` no mesmo diretório, que registram `installed=no`.
+- **Instalado no momento:** segue o build de `9c68bf8`
+  (`artifacts/installer-1.0.33/e8fe5285bb4049768a478e356a9f95ad/output/`, 84.340.703
+  bytes, SHA-256
+  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, App/rescue
+  `1.0.33.0`, product version `1.0.33+9c68bf8`, instalado em 27/11 16:49). Está
+  superseded e será substituído pelo de `e948c12` quando a recuperação assistida
+  liberar a tela.
+- **Instalador de 17:03 (superseded):**
+  `artifacts/installer-1.0.33/f6a034b9.../output/CouchPad-Setup-1.0.33-win-x64.exe`,
+  84.366.565 bytes, sem registro de instalação.
 - **Instalador de 25/11 (superseded):**
   `artifacts/installer-1.0.33/881a167c90494fb9bc969abce0c03216/output/CouchPad-Setup-1.0.33-win-x64.exe`
   (80,4 MB, 25/11/2026 15:49, SHA-256
   `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`),
-  instalado às 15:51 com App/rescue 1.0.33.0. Não contém os 11 arquivos e foi
-  substituído pelo instalador regerado acima.
+  instalado às 15:51 com App/rescue 1.0.33.0. Não contém os 11 arquivos.
 - **Fora do escopo:** `analysis/shiftpad-2.2.0/ShiftPad-Setup-2.2.0.exe` está
   vazio (0 byte), não é do projeto e não entra no commit.
 - **Conteúdo da 1.0.33 na árvore atual:** ativação por flags de topologia do
@@ -40,12 +57,12 @@
   (D086).
 - **Publicação:** nenhuma release 1.0.33. A última release pública é a
   `v1.0.10` (pré-release, 13/11/2026), confirmada no GitHub.
-- **Desconhecido:** resultado da ativação real na TV com o instalador regerado e
-  se o falso negativo de topologia ainda ocorre com outra TV ou cabo.
+- **Desconhecido:** resultado da ativação real na TV com o instalador de `e948c12`
+  e se o falso negativo de topologia ainda ocorre com outra TV ou cabo.
 - **Não verificado nesta atualização:** não reexecutei build, testes ou smoke;
   os números acima são o relato do lead.
 
-**1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 460 testes (75 App + 385 Core), build 0/0, smoke 1020×780 pt/en. Instalador regerado de árvore limpa em `9c68bf8` (84.340.703 bytes, SHA-256 `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`) instalado por cima da 1.0.33 de 25/11, que fica superseded; validação na TV pendente.
+**1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 463 testes (75 App + 388 Core) no commit `e948c12`, build 0/0 e smoke 1020×780 pt/en. Instalador gerado de worktree limpo em `e948c12` (84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), ainda **não instalado**; o instalado segue o de `9c68bf8` até a recuperação assistida liberar a tela. Validação na TV pendente.
 
 **1.0.32 (candidato, 25/11/2026):** re-ancora a baseline de hardware quando o endpoint de áudio é re-resolvido, mantendo as permissões de escrita coerentes. 422 testes, build 0/0, smoke. Validação na TV pendente.
 
@@ -815,7 +832,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.33) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086) e ativação por flags com fallback (D087). 460 testes na árvore atual (75 App + 385 Core), com o M1 fechado; instalador 1.0.33 regerado de `9c68bf8` e instalado, com o de 25/11 superseded; validação na TV e publicação pendentes. |
+| Pós-1.0.0 (1.0.21–1.0.33) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086) e ativação por flags com fallback (D087). 463 testes na árvore atual (75 App + 388 Core, `e948c12`), com o M1 fechado e a correção de escala (D088); instalador de `e948c12` gerado de worktree limpo (84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`) e ainda não instalado, com os de `9c68bf8`, 17:03 e 25/11 superseded; validação na TV e publicação pendentes. |
 
 ---
 

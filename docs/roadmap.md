@@ -3,12 +3,14 @@
 - Atualizado: 2026-11-27
 - Estado atual: **1.0.33 (candidato, 25/11/2026)** — ativação por flags de
   topologia do Windows com fallback fornecido (D087) e verificação com
-  estabilização (D086). 460 testes (75 App + 385 Core), build Debug/Release
-  0/0 e smoke 1020×780 pt/en relatados pelo lead. O instalador 1.0.33 foi
-  regerado de árvore limpa no commit `9c68bf8` (84.340.703 bytes, SHA-256
-  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`) e
-  instalado em 27/11/2026 16:49; o de 25/11 fica superseded. Falta validar esse
-  binário na TV e publicar.
+  estabilização (D086). 463 testes (75 App + 388 Core) no commit `e948c12`,
+  build Debug/Release 0/0 e smoke 1020×780 pt/en relatados pelo lead. O
+  instalador 1.0.33 foi gerado de worktree limpo no commit `e948c12`
+  (84.371.226 bytes, SHA-256
+  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`, product
+  version `1.0.33+e948c12`) e **ainda não foi instalado**: o instalado segue o
+  de `9c68bf8` até a recuperação assistida liberar a tela. Os de `9c68bf8`,
+  17:03 e 25/11 ficam superseded. Falta validar na TV e publicar.
 - Invariantes: 100% gratuito, sem telemetria, sem admin por padrão, fail-closed
 - Fila de validação: `docs/validation-queue.md`
 - Decisões: `docs/decisions.md`
@@ -44,7 +46,7 @@
 | 1.0.30 | EDID consultivo, erros localizados, escrita só no adaptador ativo e áudio por nome (D084/D085) | 415 | Sem registro de instalação; validação na TV pendente |
 | 1.0.31 | Bootstrap da identidade de áudio da TV pelo nome do display | 421 | Sem registro de instalação; validação na TV pendente |
 | 1.0.32 | Re-ancora a baseline de hardware quando o endpoint é re-resolvido | 422 | Sem registro de instalação; validação na TV pendente |
-| 1.0.33 | Ativação por flags de topologia com fallback 31/50/87 (D087), fallback InternalOnly restrito ao monitor interno, diagnóstico JSONL e verificação com estabilização (D086) | 460 | Instalador regerado de `9c68bf8` instalado em 27/11; validação na TV pendente; publicação pendente |
+| 1.0.33 | Ativação por flags de topologia com fallback 31/50/87 (D087), fallback InternalOnly restrito ao monitor interno, diagnóstico JSONL, identidade de DPI pelo EDID (D088) e verificação com estabilização (D086) | 463 | `e948c12`; instalador de `e948c12` gerado (84.371.226 bytes, SHA `25326DED…D573`) e não instalado; instalado segue `9c68bf8`; validação na TV e publicação pendentes |
 
 Não há entrada para `1.0.29` no `CHANGELOG.md`; o intervalo documentado é
 `1.0.28` → `1.0.30`.
@@ -90,29 +92,55 @@ o arranjo podia cair em clone/extensão. O restore continua no par fornecido
 (0x60/0xA0). O diagnóstico grava JSONL local em
 `%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log`, best-effort, sem PII.
 
-- Evidência: build Debug/Release 0/0, 460 testes (75 App + 385 Core, HEAD
-  `b16812b` com o teste do M1) e smoke em 27/11/2026 (relatado pelo lead);
-  validação na TV pendente.
+- Evidência: build Debug/Release 0/0, 463 testes (75 App + 388 Core, commit
+  `e948c12`) e smoke em 27/11/2026 (relatado pelo lead); validação na TV
+  pendente.
 - Primeira ocorrência do caminho de flags em hardware em 27/11/2026
   (`topology-apply via=flags` às 16:42:49 e 16:44:33 no log local), sem trigger
   nem configuração documentados; não conta como etapa 1 da validação.
 
+## Escala de DPI — correção (D088)
+
+Na ativação de 27/11/2026 a escala de 200% do perfil não foi aplicada: o
+prefixo de identidade saiu `SAM7167SAMSUNG` em vez de `SAM716716780800`, a chave
+de DPI não foi encontrada e a TV ficou no 250% recomendado do Windows, sem
+nenhum evento de escala. A correção (dona: couchpad-dev; parecer:
+couchpad-review) monta a identidade a partir do EDID — serial string 0xFF,
+depois o serial number field em decimal e, por último, o nome do monitor — e
+registra `scale-skip` com motivo (`no-scale-requested`, `edid-unavailable`,
+`identity-incomplete`, `dpi-key-missing`, `dpi-key-ambiguous`) e `scale-apply`
+com percentual e resultado. `FindKey` exige o prefixo seguido de `_` e recusa
+quando há mais de uma chave correspondente; o diagnóstico só é emitido com
+`DiagnosticsEnabled` ligado, e o seam de teste não escreve no log real. A
+correção foi commitada em `e948c12`, e o instalador do release foi gerado desse
+commit (ainda não instalado).
+
+- Limitação: o mapping/lista não representa 225 e 250; os perfis só aceitam
+  100, 125, 150, 175 e 200, então o recomendado de 250 do Windows não é
+  selecionável.
+
 ## Evidência desta atualização
 
 - **Observado nos arquivos:** versão `1.0.33` em `Directory.Build.props`,
-  `CHANGELOG.md` e `HANDOFF.md`; D086 e D087 em `docs/decisions.md`; capturas
+  `CHANGELOG.md` e `HANDOFF.md`; D086, D087 e D088 em `docs/decisions.md`;
+  capturas
   oficiais ainda em `1.0.24`; README ainda em `1.0.0`/`1.0.10`.
 - **Observado no GitHub (27/11/2026):** a última release publicada é a
   `v1.0.10`, pré-release de 13/11/2026; não há release 1.0.33.
-- **Relatado pelo lead (27/11/2026):** 460 testes (75 App + 385 Core) em Debug
-  no HEAD `b16812b` com o teste do M1, build Debug/Release 0/0 e smoke
-  1020×780 pt/en. Os 457 anteriores eram o gate sem o M1.
-- **Observado nos artefatos (27/11/2026):** instalador 1.0.33 regerado de
-  `9c68bf8` em `artifacts/installer-1.0.33/e8fe5285.../output/`, 84.340.703
-  bytes, SHA-256
+- **Relatado pelo lead (27/11/2026):** 463 testes (75 App + 388 Core) no commit
+  `e948c12`, build Debug/Release 0/0 e smoke 1020×780 pt/en. Gates anteriores:
+  462, 460 (HEAD `b16812b`, com o teste do M1) e 457 antes do M1.
+- **Observado nos artefatos (27/11/2026):** instalador 1.0.33 do release em
+  `artifacts/installer-1.0.33/e7fb034e.../output/`, 84.371.226 bytes, SHA-256
+  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`, product
+  version `1.0.33+e948c12`, gerado de worktree limpo e **não instalado**
+  (`install-record` com `installed=no`). O instalado segue o de `9c68bf8` em
+  `artifacts/installer-1.0.33/e8fe5285.../output/`, 84.340.703 bytes, SHA-256
   `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, build
-  `1.0.33+9c68bf8` às 16:49 e instalado no mesmo dia. O instalador de 25/11
-  (`E0EA0C…`, App/rescue 1.0.33.0) fica superseded.
+  `1.0.33+9c68bf8` às 16:49, até a recuperação assistida liberar a tela. Ficam
+  superseded o de `9c68bf8`, o de 17:03
+  (`artifacts/installer-1.0.33/f6a034b9.../output/`, 84.366.565 bytes) e o de
+  25/11 (`E0EA0C…`, App/rescue 1.0.33.0).
 - **Observado no log local:** `display-diagnostics.log` registrou
   `topology-apply via=flags` às 16:42:49 e 16:44:33; essa string só existe a
   partir de `7c09ef3` (D087) e não está no payload de 25/11. Logo, a rodada

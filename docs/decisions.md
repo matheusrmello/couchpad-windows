@@ -443,7 +443,28 @@
 - **L1:** a máscara `0xFFFF` em `DisplayTopologyPlanner.cs:182` descarta os bits altos de `modeInfoIdx`, usados em clone/desktop image. Clone está fora de escopo desde a D043; fica como limitação documentada, não bug.
 - **L2:** o log local de diagnóstico não tem rotação; avaliar um limite depois da publicação.
 
-**Evidência.** Build Debug/Release 0/0 e smoke em 27/11/2026; 457 testes no gate original e 460 no HEAD `b16812b` com o teste do M1; validação na TV pendente.
+**Evidência.** Build Debug/Release 0/0 e smoke em 27/11/2026; 457 testes no gate original, 460 no HEAD `b16812b` com o teste do M1, 462 com a correção de escala e 463 no commit `e948c12` (D088); validação na TV pendente.
+
+## D088 — Identidade de DPI pelo EDID com serial e nome como fallback
+
+**Data:** 2026-11-27
+
+**Autor:** couchpad-dev (dono do código). **Parecer:** couchpad-review.
+
+**Contexto.** Na ativação de 27/11/2026, a escala de 200% do perfil não foi aplicada. O prefixo de identidade saiu `SAM7167SAMSUNG` em vez de `SAM716716780800`, então a chave de DPI não foi encontrada; a TV ficou no 250% recomendado do Windows e nenhum evento de escala foi registrado.
+
+**Decisão.**
+1. A identidade usada para a escala de DPI é montada a partir do EDID, nesta ordem: serial string quando presente (0xFF), depois o serial number field em decimal e, só então, o nome do monitor.
+2. `FindKey` exige o prefixo seguido de `_` e recusa quando há mais de uma chave correspondente, com motivo `dpi-key-ambiguous`.
+3. O App registra `scale-skip` com o motivo: `no-scale-requested`, `edid-unavailable`, `identity-incomplete`, `dpi-key-missing` ou `dpi-key-ambiguous`.
+4. O App registra `scale-apply` com o percentual e o resultado.
+5. O diagnóstico de escala só é emitido com `DiagnosticsEnabled` ligado; o seam de teste não escreve no log real.
+
+**Consequências.** A escala do perfil volta a ser aplicada quando o EDID traz serial; quando não traz, a identidade cai para o nome do monitor e o motivo fica registrado no log em vez de a falha passar silenciosa. Nenhuma dependência nova.
+
+**Limitação.** O mapping/lista de escalas não representa 225 e 250; os perfis só aceitam 100, 125, 150, 175 e 200. O valor recomendado de 250 do Windows não é selecionável.
+
+**Evidência.** Gate no commit `e948c12`, após o parecer do couchpad-review: 463 testes (388 Core + 75 App), Debug e Release 0/0. Gates anteriores: 462, 460 e 457.
 
 ## Formato de nova decisão
 

@@ -7,10 +7,15 @@
 - No fallback de `InternalOnly`, a proposta mantém apenas o monitor interno; antes o arranjo podia cair em clone/extensão.
 - Mantém a verificação de topologia com estabilização (até 6 s) e a de resolução/Hz (até 3 s) da D086.
 - Adiciona DisplayDiagnostics em JSONL local (`%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log`), best-effort, sem PII e fora do fluxo; desligado quando os seams substituem as chamadas nativas (D087).
-- 460 testes (75 App + 385 Core), build Debug/Release 0/0 e smoke 1020×780 pt/en em 27/11/2026, conforme verificação do lead; os 457 anteriores eram o gate sem o M1.
+- Corrige a escala de DPI do perfil: a identidade vem do EDID (serial string 0xFF, depois o serial number field em decimal e só então o nome do monitor); antes o prefixo saía `SAM7167SAMSUNG` em vez de `SAM716716780800`, a chave de DPI não era encontrada e a TV ficava no 250% recomendado do Windows (D088).
+- A falha de escala deixa de ser silenciosa: o App registra `scale-skip` com motivo (`no-scale-requested`, `edid-unavailable`, `identity-incomplete`, `dpi-key-missing`, `dpi-key-ambiguous`) e `scale-apply` com percentual e resultado (D088).
+- `FindKey` exige o prefixo seguido de `_` e recusa quando há mais de uma chave correspondente; o diagnóstico de escala só é emitido com `DiagnosticsEnabled` ligado, e o seam de teste não escreve no log real (D088).
+- Limitação conhecida: o mapping/lista de escalas não representa 225 e 250; os perfis aceitam 100, 125, 150, 175 e 200.
+- 463 testes (75 App + 388 Core) no commit `e948c12`, build Debug/Release 0/0 e smoke 1020×780 pt/en em 27/11/2026, conforme verificação do lead; 462, 460 e 457 são gates anteriores.
 - M1 fechado: caso negativo da theory do gate de rescue com `Committed` e `Aborted`, apenas `validate` na lista nativa, `RescueDecisionUncertainException` e decisão inalterada; a mutação do gate agora falha.
-- Instalador regerado de árvore limpa no commit `9c68bf8`, com App e rescue 1.0.33.0 e product version `1.0.33+9c68bf8`: 84.340.703 bytes, SHA-256 `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, smoke exit 0, journal ausente e `settings.json` preservado; instalado por cima da 1.0.33 de 25/11.
-- O instalador de 25/11/2026 15:49 (App/rescue 1.0.33.0, SHA-256 `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`) foi construído antes dos últimos 11 arquivos e fica superseded pelo instalador regerado acima; nenhuma release 1.0.33 foi publicada.
+- Instalador gerado de worktree limpo no commit `e948c12`, com product version `1.0.33+e948c12`: `artifacts/installer-1.0.33/e7fb034e29194703a7e45a6691a9628b/output/CouchPad-Setup-1.0.33-win-x64.exe`, 84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`. **Não instalado**: o instalado segue o de `9c68bf8` e será substituído quando a recuperação assistida liberar a tela.
+- Ficam superseded: o instalador de `9c68bf8` (84.340.703 bytes, SHA-256 `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, instalado em 27/11 16:49) e o de 17:03 (`artifacts/installer-1.0.33/f6a034b9.../output/`, 84.366.565 bytes).
+- O instalador de 25/11/2026 15:49 (App/rescue 1.0.33.0, SHA-256 `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`) foi construído antes dos últimos 11 arquivos e também fica superseded; nenhuma release 1.0.33 foi publicada.
 
 ## 1.0.32 (candidato)
 
