@@ -422,6 +422,8 @@
 
 ## D087 — Ativação por flags de topologia do Windows com fallback fornecido
 
+**Data:** 2026-11-27
+
 **Autor:** couchpad-lead.
 
 **Contexto.** A configuração fornecida (SDC_USE_SUPPLIED_DISPLAY_CONFIG) só substitui os caminhos informados: caminhos ativos que o plano não remove continuam ativos, e o arranjo montado a partir da enumeração pode ser recusado pelo driver. A 1.0.33 já tinha a estabilização da verificação (D086); a árvore evoluiu para aplicar a topologia pela primitiva do Win+P, em que o Windows monta o arranjo.
@@ -434,6 +436,12 @@
 5. DisplayDiagnostics grava JSONL local em %LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log, best-effort, sem PII e sem influenciar o fluxo; desligado quando os seams substituem as chamadas nativas.
 
 **Consequências.** Ativação passa a usar o mecanismo nativo, com o caminho anterior como fallback; o log local mostra qual caminho foi usado. Nenhuma dependência nova; fronteira de camadas preservada.
+
+**Ressalvas e limitações.**
+
+- **A1 (alto, não reproduzida):** os flags de topologia ativam todos os displays da categoria e não há guarda para um terceiro display. Em um desktop com dois externos, `TvOnly`/`Extend` podem selecionar ou cobrir o outro externo e reverter. Isso precisa ser validado antes de publicar; o alvo suportado é monitor interno + uma TV.
+- **L1:** a máscara `0xFFFF` em `DisplayTopologyPlanner.cs:182` descarta os bits altos de `modeInfoIdx`, usados em clone/desktop image. Clone está fora de escopo desde a D043; fica como limitação documentada, não bug.
+- **L2:** o log local de diagnóstico não tem rotação; avaliar um limite depois da publicação.
 
 **Evidência.** Build Debug/Release 0/0, 457 testes e smoke em 27/11/2026; validação na TV pendente.
 
