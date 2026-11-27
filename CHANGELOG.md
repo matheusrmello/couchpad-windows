@@ -7,8 +7,10 @@
 - No fallback de `InternalOnly`, a proposta mantém apenas o monitor interno; antes o arranjo podia cair em clone/extensão.
 - Mantém a verificação de topologia com estabilização (até 6 s) e a de resolução/Hz (até 3 s) da D086.
 - Adiciona DisplayDiagnostics em JSONL local (`%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log`), best-effort, sem PII e fora do fluxo; desligado quando os seams substituem as chamadas nativas (D087).
-- 457 testes (75 App + 382 Core), build Debug/Release 0/0 e smoke 1020×780 pt/en em 27/11/2026, conforme verificação do lead.
-- O instalador gerado em 25/11/2026 15:49 e instalado às 15:51 (App/rescue 1.0.33.0) foi construído antes dos últimos 11 arquivos e está superseded; a validação na TV exige instalador regerado.
+- 460 testes (75 App + 385 Core), build Debug/Release 0/0 e smoke 1020×780 pt/en em 27/11/2026, conforme verificação do lead; os 457 anteriores eram o gate sem o M1.
+- M1 fechado: caso negativo da theory do gate de rescue com `Committed` e `Aborted`, apenas `validate` na lista nativa, `RescueDecisionUncertainException` e decisão inalterada; a mutação do gate agora falha.
+- Instalador regerado de árvore limpa no commit `9c68bf8`, com App e rescue 1.0.33.0 e product version `1.0.33+9c68bf8`: 84.340.703 bytes, SHA-256 `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, smoke exit 0, journal ausente e `settings.json` preservado; instalado por cima da 1.0.33 de 25/11.
+- O instalador de 25/11/2026 15:49 (App/rescue 1.0.33.0, SHA-256 `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`) foi construído antes dos últimos 11 arquivos e fica superseded pelo instalador regerado acima; nenhuma release 1.0.33 foi publicada.
 
 ## 1.0.32 (candidato)
 

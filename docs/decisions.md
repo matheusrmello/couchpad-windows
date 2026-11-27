@@ -443,7 +443,7 @@
 - **L1:** a máscara `0xFFFF` em `DisplayTopologyPlanner.cs:182` descarta os bits altos de `modeInfoIdx`, usados em clone/desktop image. Clone está fora de escopo desde a D043; fica como limitação documentada, não bug.
 - **L2:** o log local de diagnóstico não tem rotação; avaliar um limite depois da publicação.
 
-**Evidência.** Build Debug/Release 0/0, 457 testes e smoke em 27/11/2026; validação na TV pendente.
+**Evidência.** Build Debug/Release 0/0 e smoke em 27/11/2026; 457 testes no gate original e 460 no HEAD `b16812b` com o teste do M1; validação na TV pendente.
 
 ## Formato de nova decisão
 

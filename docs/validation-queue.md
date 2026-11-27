@@ -4,11 +4,14 @@
 - Regra: `AGENTS.md` — uma validação por vez, com evidência registrada antes
   da próxima; continuar automaticamente; pedir apenas ação física indispensável;
   parar em falha de rollback, tela preta ou watchdog que não restaura.
-- Estado atual: candidato `1.0.33` (25/11/2026); 457 testes (75 App + 382
-  Core), build Debug/Release 0 avisos/0 erros e smoke 1020×780 pt/en relatados
-  pelo lead em 27/11/2026. O instalador de 25/11 existe e foi instalado, mas
-  está superseded; falta regerar, validar na TV e publicar. Última release
-  pública confirmada no GitHub: `v1.0.10` (pré-release, 13/11/2026).
+- Estado atual: candidato `1.0.33` (25/11/2026); 460 testes (75 App + 385
+  Core) no HEAD `b16812b` com o teste do M1, build Debug/Release 0 avisos/0
+  erros e smoke 1020×780 pt/en relatados pelo lead em 27/11/2026. O gate
+  anterior, sem o M1, tinha 457 testes (75 App + 382 Core). O instalador 1.0.33
+  foi regerado de árvore limpa no commit `9c68bf8` e instalado em 27/11/2026
+  16:49 por cima do de 25/11, que fica superseded; a validação do build atual
+  pelo checklist de 6 etapas está pendente e não há release a publicar. Última
+  release pública confirmada no GitHub: `v1.0.10` (pré-release, 13/11/2026).
 
 ## Status das fases
 
@@ -20,7 +23,7 @@
 | P6 rescue/tray/autostart | Aceita em 13/11/2026 | Logon, bandeja, recuperação assistida e autostart verificados |
 | P7a docs/a11y/screenshots | **Aceita em 13/11/2026** | A11y, i18n, UIAutomation, screenshots e notas concluídos; Narrator/NVDA manual pendente |
 | P7b release | **Aceita** | Instalador em conta padrão, autostart, reinstalação, desinstalação e tag `v1.0.0` |
-| Candidatos 1.0.21–1.0.33 | **Em validação** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D087); 457 testes na árvore atual; instalador de 25/11 superseded; falta a TV real |
+| Candidatos 1.0.21–1.0.33 | **Em validação** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D087); 460 testes na árvore atual, com o M1 fechado; instalador regerado de `9c68bf8` instalado, com o de 25/11 superseded; o binário atual ainda não foi validado em hardware |
 
 ## Fila, em ordem
 
@@ -243,24 +246,46 @@
 ### 16. Automação na TV — candidato 1.0.33
 
 - **Dono:** OpenCode.
-- **Status:** implementado e documentado; o instalador de 25/11 foi instalado,
-  mas é anterior aos 11 arquivos atuais. A validação na TV ainda não ocorreu.
-  Esta é a próxima validação da fila.
+- **Status:** implementado e documentado; o instalador 1.0.33 regerado de
+  `9c68bf8` (inclui D087) está instalado desde 27/11/2026 16:49. A validação
+  desse build pelo checklist de 6 etapas ainda não ocorreu; **não está
+  concluída**. O instalador de 25/11 não tem valor de teste.
+- **Rodada de 27/11/2026 16:42–16:44 (corrigida):** ativação `TvOnly` em ~1 s
+  com journal `active` e desativação `InternalOnly` em ~1 s com journal limpo,
+  confirmadas visualmente. O log local registra `topology-apply via=flags`, que
+  só existe a partir de `7c09ef3` (D087); o payload de 25/11 não contém essa
+  string. Logo, a rodada já usava um binário com D087 (instalação das 16:41) e
+  **não** o `46d8169`/D086. Trigger e configuração não ficaram documentados: ela
+  não conta como etapa 1 e fica como primeira ocorrência do caminho de flags em
+  hardware.
 - **Por que agora:** a sequência 1.0.30–1.0.33 corrigiu falhas que só aparecem
   em hardware — EDID em cache desatualizado, endpoint HDMI recriado com GUID
   novo, leitura de topologia antes da estabilização do driver e arranjo
   recusado pelo driver.
-- **Instalador existente:**
+- **Instalador vigente (regerado em 27/11/2026):**
+  `artifacts/installer-1.0.33/e8fe5285bb4049768a478e356a9f95ad/output/CouchPad-Setup-1.0.33-win-x64.exe`,
+  84.340.703 bytes, SHA-256
+  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`; gerado de
+  árvore limpa no commit `9c68bf8`, App e rescue `1.0.33.0`, product version
+  `1.0.33+9c68bf8`, smoke exit 0, journal ausente e `settings.json` preservado.
+  Instalado por cima da 1.0.33 de 25/11; bytes, SHA-256, commit e horário
+  conferem com `install-record-1.0.33.txt` no mesmo diretório.
+- **Instalador de 25/11 (superseded):**
   `artifacts/installer-1.0.33/881a167c.../output/CouchPad-Setup-1.0.33-win-x64.exe`
   com 80,4 MB, 25/11/2026 15:49, SHA-256
   `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`;
-  instalado às 15:51 com App/rescue 1.0.33.0. Está **superseded**: não contém
-  os 11 arquivos posteriores e não serve para validar D087.
+  instalado às 15:51 com App/rescue 1.0.33.0. Não contém os 11 arquivos
+  posteriores (D087 e o fallback de `InternalOnly`) e foi substituído pelo
+  instalador regerado acima.
+- **M1 fechado (27/11/2026):** o caso negativo da theory do gate de rescue
+  cobre `Committed` e `Aborted`, exige apenas `validate` na lista nativa e
+  resulta em `RescueDecisionUncertainException` com a decisão inalterada; a
+  mutação do gate agora falha. Gate no HEAD `b16812b`: 460 testes (75 App + 385
+  Core), Debug e Release 0/0. O commit de teste e docs fica com o lead.
 - **Escopo atual:** 11 arquivos — 8 modificados + `DisplayDiagnostics.cs`,
   `DisplayCallTestHelpers.cs` e `DisplayTopologyApplyFallbackTests.cs`.
-- **Pré-condição:** regerar o instalador a partir da árvore atual e registrar
-  versão do App e do rescue, SHA-256 do novo instalador e se o journal estava
-  ausente.
+- **Pré-condição atendida:** instalador regerado a partir de árvore limpa em
+  `9c68bf8`, com versão do App e do rescue, SHA-256 e smoke registrados.
 - **Sequência, uma etapa por vez:**
   1. **Ativar com o controle físico** usando um perfil com resolução/Hz/escala
      definidos. Esperado: topologia aplicada pelo flag do Windows (equivalente
@@ -294,15 +319,22 @@
 
 ## Próxima ação
 
-Regerar o instalador **1.0.33** a partir da árvore atual e validar na TV,
-seguindo o item 16. O gate documentado é build Debug/Release 0/0, **457 testes**
-(75 App + 382 Core) e smoke 1020×780 pt/en; o gate foi relatado pelo lead e não
-foi reexecutado nesta atualização de documentação.
+Validar o build `9c68bf8` — instalador **1.0.33** regerado de árvore limpa —
+pelo checklist de 6 etapas do item 16, com o usuário presente. A validação
+**não está concluída** e não há release a publicar. O gate documentado é build
+Debug/Release 0/0, **460 testes** (75 App + 385 Core, HEAD `b16812b` com o teste
+do M1) e smoke 1020×780 pt/en; o gate foi relatado pelo lead e não foi
+reexecutado nesta atualização de documentação.
 
-- O instalador de 25/11/2026 existe e foi instalado, mas está **superseded**:
-  foi construído antes dos 11 arquivos que somam 33 testes e não contém a
-  ativação por flags (D087) nem o fallback de `InternalOnly` restrito ao
-  monitor interno. Não use esse instalador para a validação na TV.
+- O instalador vigente é o regerado de `9c68bf8` (84.340.703 bytes, SHA-256
+  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`),
+  instalado em 27/11/2026 16:49 por cima da 1.0.33 de 25/11.
+- A rodada de 16:42–16:44 já usava um binário com D087, com trigger e
+  configuração não documentados; não serve como etapa 1, apenas como primeira
+  ocorrência do caminho de flags em hardware.
+- O instalador de 25/11/2026 fica **superseded** e **não tem valor de teste**:
+  foi construído antes dos 11 arquivos e não contém a ativação por flags (D087)
+  nem o fallback de `InternalOnly` restrito ao monitor interno.
 - Não há release 1.0.33 publicada. A última release pública é a
   [v1.0.10](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.10)
   (pré-release, 13/11/2026).

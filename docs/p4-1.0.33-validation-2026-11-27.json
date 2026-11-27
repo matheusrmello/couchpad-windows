@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ts": "2026-11-27T16:44:29-03:00",
+  "phase": "display.activate-deactivate",
+  "appVersion": "1.0.33.0",
+  "commit": null,
+  "commitNote": "not documented; binary installed at 16:41 already had D087 (log shows topology-apply via=flags, code only from 7c09ef3). Earlier attribution to 46d8169/D086 corrected on 2026-11-27.",
+  "api": "SetDisplayConfig/QueryDisplayConfig; topology apply via=flags",
+  "result": "success",
+  "scope": "topology-only; audio keep-current",
+  "stateBefore": {
+    "topology": "InternalOnly",
+    "primary": "AOC 27G2G4",
+    "tv": "SAMSUNG inactive",
+    "journal": "absent",
+    "automation": false,
+    "allowDisplayWrites": false,
+    "allowAudioWrites": false
+  },
+  "stateAfterActivate": {
+    "topology": "TvOnly",
+    "primaryActive": false,
+    "tvActive": true,
+    "journal": "active"
+  },
+  "stateAfterDeactivate": {
+    "topology": "InternalOnly",
+    "primaryActive": true,
+    "tvActive": false,
+    "journal": "absent"
+  },
+  "durations": {
+    "activationDetectedSec": 1,
+    "deactivationDetectedSec": 1
+  },
+  "visual": {
+    "activation": "user confirmed TV image; AOC off",
+    "deactivation": "user confirmed AOC normal; TV without desktop"
+  },
+  "rollback": {
+    "appDeactivation": "journal removed after display restore",
+    "manualRescue": "exit 0 after a shell-launched app exited with journal active; journal removed",
+    "userConfirmation": "AOC normal"
+  },
+  "limitations": [
+    "does not count as validation step 1: binary already had D087 and trigger/config were not documented; current validation is build 9c68bf8 with the 6-step checklist; the 25/11 installer has no test value",
+    "audio not switched to HDMI; HDR not observed",
+    "failure, cancellation and process death during apply not repeated",
+    "Hydra was opened by activation and remained open"
+  ]
+}

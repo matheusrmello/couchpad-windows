@@ -3,28 +3,29 @@
 - Atualizado: 2026-11-27
 - Estado atual: **1.0.33 (candidato, 25/11/2026)** — ativação por flags de
   topologia do Windows com fallback fornecido (D087) e verificação com
-  estabilização (D086). 457 testes (75 App + 382 Core), build Debug/Release
-  0/0 e smoke 1020×780 pt/en relatados pelo lead. O instalador de 25/11 foi
-  instalado, mas está superseded; falta regerar, validar na TV e publicar.
+  estabilização (D086). 460 testes (75 App + 385 Core), build Debug/Release
+  0/0 e smoke 1020×780 pt/en relatados pelo lead. O instalador 1.0.33 foi
+  regerado de árvore limpa no commit `9c68bf8` (84.340.703 bytes, SHA-256
+  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`) e
+  instalado em 27/11/2026 16:49; o de 25/11 fica superseded. Falta validar esse
+  binário na TV e publicar.
 - Invariantes: 100% gratuito, sem telemetria, sem admin por padrão, fail-closed
 - Fila de validação: `docs/validation-queue.md`
 - Decisões: `docs/decisions.md`
 
 ## Agora
 
-1. **Regerar o instalador 1.0.33** a partir da árvore atual. O instalador de
-   25/11/2026 15:49 foi construído antes dos últimos 11 arquivos (ativação por
-   flags, diagnóstico e correção do fallback InternalOnly) e não serve para
-   validar o comportamento atual.
-2. **Validar a 1.0.33 na TV** com o instalador regerado: ativar e restaurar
-   display, áudio e modo por perfil. A validação deve confirmar que a ativação
-   usa o flag de topologia, cai no fallback só em 31/50/87 e deixa de reverter
-   por falso negativo (D086/D087).
-3. **Publicar a 1.0.33** com tag, SHA-256 e release notes. Ela acumula as
+1. **Validar a 1.0.33 na TV** com o instalador regerado de `9c68bf8`, instalado
+   em 27/11/2026 16:49: ativar e restaurar display, áudio e modo por perfil,
+   seguindo o checklist de 6 etapas de `docs/validation-queue.md`. A validação
+   deve confirmar que a ativação usa o flag de topologia, cai no fallback só em
+   31/50/87 e deixa de reverter por falso negativo (D086/D087). O instalador de
+   25/11 não tem valor de teste.
+2. **Publicar a 1.0.33** com tag, SHA-256 e release notes. Ela acumula as
    correções de display/áudio da 1.0.30–1.0.32 e o shell masonry da 1.0.24.
    Não há release 1.0.33 publicada; a última é a `v1.0.10` (pré-release,
    13/11/2026).
-4. **Fechar a evidência dos fluxos de automação** na 1.0.33: ativação e
+3. **Fechar a evidência dos fluxos de automação** na 1.0.33: ativação e
    restauração pelo gamepad, journal `pending`/`active`/limpeza, rescue e
    `display-diagnostics.log`, conforme `docs/validation-queue.md`.
 
@@ -43,7 +44,7 @@
 | 1.0.30 | EDID consultivo, erros localizados, escrita só no adaptador ativo e áudio por nome (D084/D085) | 415 | Sem registro de instalação; validação na TV pendente |
 | 1.0.31 | Bootstrap da identidade de áudio da TV pelo nome do display | 421 | Sem registro de instalação; validação na TV pendente |
 | 1.0.32 | Re-ancora a baseline de hardware quando o endpoint é re-resolvido | 422 | Sem registro de instalação; validação na TV pendente |
-| 1.0.33 | Ativação por flags de topologia com fallback 31/50/87 (D087), fallback InternalOnly restrito ao monitor interno, diagnóstico JSONL e verificação com estabilização (D086) | 457 | Instalador de 25/11 instalado e superseded; regerar antes da TV; publicação pendente |
+| 1.0.33 | Ativação por flags de topologia com fallback 31/50/87 (D087), fallback InternalOnly restrito ao monitor interno, diagnóstico JSONL e verificação com estabilização (D086) | 460 | Instalador regerado de `9c68bf8` instalado em 27/11; validação na TV pendente; publicação pendente |
 
 Não há entrada para `1.0.29` no `CHANGELOG.md`; o intervalo documentado é
 `1.0.28` → `1.0.30`.
@@ -89,8 +90,12 @@ o arranjo podia cair em clone/extensão. O restore continua no par fornecido
 (0x60/0xA0). O diagnóstico grava JSONL local em
 `%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log`, best-effort, sem PII.
 
-- Evidência: build Debug/Release 0/0, 457 testes e smoke em 27/11/2026
-  (relatado pelo lead); validação na TV pendente.
+- Evidência: build Debug/Release 0/0, 460 testes (75 App + 385 Core, HEAD
+  `b16812b` com o teste do M1) e smoke em 27/11/2026 (relatado pelo lead);
+  validação na TV pendente.
+- Primeira ocorrência do caminho de flags em hardware em 27/11/2026
+  (`topology-apply via=flags` às 16:42:49 e 16:44:33 no log local), sem trigger
+  nem configuração documentados; não conta como etapa 1 da validação.
 
 ## Evidência desta atualização
 
@@ -99,22 +104,28 @@ o arranjo podia cair em clone/extensão. O restore continua no par fornecido
   oficiais ainda em `1.0.24`; README ainda em `1.0.0`/`1.0.10`.
 - **Observado no GitHub (27/11/2026):** a última release publicada é a
   `v1.0.10`, pré-release de 13/11/2026; não há release 1.0.33.
-- **Relatado pelo lead (27/11/2026):** 457 testes (75 App + 382 Core), build
-  Debug/Release 0/0 e smoke 1020×780 pt/en. Instalador de 1.0.33 em
-  `artifacts/installer-1.0.33/881a167c.../output/`, 80,4 MB, SHA-256
-  `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`,
-  instalado às 15:51 com App/rescue 1.0.33.0.
-- **Inferido:** os 11 arquivos não commitados, escritos depois do build das
-  15:49, somam 33 testes sobre os 424 do instalador; por isso ele está
-  superseded e a TV exige instalador regerado.
-- **Desconhecido:** resultado real da ativação/restauração na TV e se o falso
-  negativo de topologia ainda ocorre com outra TV ou cabo.
+- **Relatado pelo lead (27/11/2026):** 460 testes (75 App + 385 Core) em Debug
+  no HEAD `b16812b` com o teste do M1, build Debug/Release 0/0 e smoke
+  1020×780 pt/en. Os 457 anteriores eram o gate sem o M1.
+- **Observado nos artefatos (27/11/2026):** instalador 1.0.33 regerado de
+  `9c68bf8` em `artifacts/installer-1.0.33/e8fe5285.../output/`, 84.340.703
+  bytes, SHA-256
+  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, build
+  `1.0.33+9c68bf8` às 16:49 e instalado no mesmo dia. O instalador de 25/11
+  (`E0EA0C…`, App/rescue 1.0.33.0) fica superseded.
+- **Observado no log local:** `display-diagnostics.log` registrou
+  `topology-apply via=flags` às 16:42:49 e 16:44:33; essa string só existe a
+  partir de `7c09ef3` (D087) e não está no payload de 25/11. Logo, a rodada
+  daquele horário já usava um binário com D087 (instalação das 16:41), e não o
+  `46d8169`/D086 como o registro supunha.
+- **Desconhecido:** resultado real da ativação/restauração na TV com o binário
+  atual e se o falso negativo de topologia ainda ocorre com outra TV ou cabo.
 - **Não verificado:** não reexecutei build, testes ou smoke; os números são o
   relato do lead.
 
 ## Próximos passos
 
-- Regerar o instalador 1.0.33 e validar na TV antes de publicar.
+- Validar o instalador 1.0.33 regerado de `9c68bf8` na TV antes de publicar.
 - Evidência independente da reconexão do watcher durante a contagem.
 - Matriz de áudio em hardware para endpoint tardio e papéis distintos.
 - Suporte a controles HID sem XInput.
