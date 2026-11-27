@@ -30,7 +30,8 @@ public static class RescueFailureLog
         if (error is Win32Exception native)
         {
             var operation = native.Data[NativeOperationKey] as string;
-            if (operation is not ("GetDisplayConfigBufferSizes" or "QueryDisplayConfig" or "SetDisplayConfig.Validate" or "SetDisplayConfig.Apply"))
+            if (operation is not ("GetDisplayConfigBufferSizes" or "QueryDisplayConfig" or "SetDisplayConfig.Validate" or "SetDisplayConfig.Apply"
+                or "SetDisplayConfig.ValidateTopology" or "SetDisplayConfig.ApplyTopology"))
                 operation = "unknown";
             yield return string.Create(CultureInfo.InvariantCulture, $" api={operation} win32={native.NativeErrorCode}");
         }

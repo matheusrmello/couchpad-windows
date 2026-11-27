@@ -226,7 +226,7 @@ public class DisplaySnapshotRehydratorTests
             (paths, _, action) =>
             {
                 actions.Add(action);
-                if (action == 0x80)
+                if (action == 0xA0)
                 {
                     Assert.True(DisplaySnapshotComparer.SemanticallyEqual(target,
                         target with { PathsBase64 = Convert.ToBase64String(paths) }));
@@ -240,7 +240,7 @@ public class DisplaySnapshotRehydratorTests
             Topology = JsonSerializer.Serialize(journal),
         });
 
-        Assert.Equal(new uint[] { 0x40, 0x80 }, actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0 }, actions);
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public class DisplaySnapshotRehydratorTests
                 Topology = JsonSerializer.Serialize(journal),
             }));
 
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, actions.Select(action => action.Action));
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions.Select(action => action.Action));
         var beforePaths = Convert.FromBase64String(before.PathsBase64);
         Assert.Equal(beforePaths, actions[2].Paths);
         Assert.Equal(beforePaths, actions[3].Paths);

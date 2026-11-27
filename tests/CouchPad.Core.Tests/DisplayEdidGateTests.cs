@@ -23,7 +23,7 @@ public sealed class DisplayEdidGateTests
         Assert.Equal(new DisplayModeOption(3840, 2160, 60), error.RequestedMode);
         Assert.Equal(DispChangeBadMode, error.NativeResult);
         Assert.False(DisplayApplyFailure.IsUnchanged(error));
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, harness.Actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, harness.Actions);
         Assert.Equal(DisplayMode.InternalOnly, service.GetCurrent().Mode);
     }
 
@@ -38,7 +38,7 @@ public sealed class DisplayEdidGateTests
 
         Assert.Equal(DisplayApplyErrorCode.ModeRejected, error.Code);
         Assert.Equal(new DisplayModeOption(3840, 2160, 60), error.RequestedMode);
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, harness.Actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, harness.Actions);
         Assert.Equal(DisplayMode.InternalOnly, service.GetCurrent().Mode);
     }
 
@@ -51,7 +51,7 @@ public sealed class DisplayEdidGateTests
         var applied = await service.ApplyAsync(DisplayMode.TvOnly, Uhd60);
 
         Assert.Equal(DisplayMode.TvOnly, applied.Mode);
-        Assert.Equal(new uint[] { 0x40, 0x80 }, harness.Actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0 }, harness.Actions);
     }
 
     [Fact]
@@ -80,8 +80,11 @@ public sealed class DisplayEdidGateTests
                 flags => flags == WindowsDisplayService.AllPaths ? All() : _active,
                 (paths, _, action) =>
                 {
+                    if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
                     Actions.Add(action);
-                    if (action == 0x80) _active = Snapshot(2, SplitPaths(paths));
+                    // Any apply call (supplied or restore, both 0xA0) changes the
+                    // state the read-back returns.
+                    if ((action & WindowsDisplayService.SdcApply) != 0) _active = Snapshot(2, SplitPaths(paths));
                     return 0;
                 },
                 edid,

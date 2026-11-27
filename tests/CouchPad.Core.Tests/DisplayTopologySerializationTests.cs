@@ -128,6 +128,9 @@ public class DisplayTopologyPlannerTests
         Assert.Equal(uint.MaxValue, BitConverter.ToUInt32(result.Paths, last + 32));
         Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, last + 68) & 1);
         Assert.Equal(0u, BitConverter.ToUInt32(Convert.FromBase64String(all.PathsBase64), 72 + 68));
+        // The fixture captures no mode records, so the proposal must stay paths-only.
+        Assert.False(result.ModesResolved);
+        Assert.Empty(result.Modes);
     }
 
     [Fact]
@@ -215,7 +218,9 @@ public class WindowsDisplayServiceFakeTests
     {
         var active = Snapshot(2, Path(0, 20));
         var all = Snapshot(1, Path(0, 20), Path(0, 10), Path(1, 10));
-        return new(new("tv", 1, 2, AllowWrites: true, InternalDisplay: new("internal", 3, 4)), flags => flags == 1 ? all : active, set)
+        return new(new("tv", 1, 2, AllowWrites: true, InternalDisplay: new("internal", 3, 4)),
+            flags => flags == 1 ? all : active,
+            (paths, modes, action) => DisplayCallTestHelpers.IsTopology(action) ? WindowsDisplayService.ErrorNotSupported : set(paths, modes, action))
         {
             // Verification polls on wall-clock deadlines, so tests shrink them.
             TopologyVerifyTimeoutMs = 100,
@@ -230,7 +235,7 @@ public class WindowsDisplayServiceFakeTests
         WindowsDisplayService? service = null;
         service = Create((p, m, action) => { actions.Add(action); if (actions.Count == 2) service!.DisableNewWrites(); return 0; });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ApplyAsync(DisplayMode.TvOnly));
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions);
         Assert.False(service.CanApply);
         await Assert.ThrowsAsync<NotSupportedException>(() => service.ApplyAsync(DisplayMode.TvOnly));
     }
@@ -243,7 +248,7 @@ public class WindowsDisplayServiceFakeTests
         Assert.Equal(87, error.NativeErrorCode);
         Assert.Equal("SetDisplayConfig.Validate", error.Data[RescueFailureLog.NativeOperationKey]);
         Assert.True(DisplayApplyFailure.IsUnchanged(error));
-        Assert.Equal(new uint[] { 0x40 }, actions);
+        Assert.Equal(new uint[] { 0x60 }, actions);
     }
     [Fact]
     public async Task Mirror_apply_is_refused_without_calling_backend()
@@ -261,7 +266,7 @@ public class WindowsDisplayServiceFakeTests
         var service = Create((p, m, action) => { actions.Add(action); return 0; });
         var error = await Assert.ThrowsAsync<DisplayApplyException>(() => service.ApplyAsync(DisplayMode.TvOnly));
         Assert.Equal(DisplayApplyErrorCode.TopologyVerificationFailed, error.Code);
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions);
         Assert.Equal(DisplayMode.InternalOnly, service.GetCurrent().Mode);
     }
     [Fact]
@@ -281,7 +286,7 @@ public class WindowsDisplayServiceFakeTests
                 // The driver keeps reporting the previous topology for a moment.
                 return lateReads++ < 3 ? active : tvOnly;
             },
-            (p, m, action) => { if (action == 0x80) applied = true; return 0; })
+            (p, m, action) => { if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported; if (action == 0xA0) applied = true; return 0; })
         {
             TopologyVerifyTimeoutMs = 2_000,
             ModeVerifyTimeoutMs = 100,
@@ -300,7 +305,7 @@ public class WindowsDisplayServiceFakeTests
         var actions = new List<uint>();
         var service = Create((p, m, action) => { actions.Add(action); if (actions.Count == 2) source.Cancel(); return 0; });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ApplyAsync(DisplayMode.TvOnly, cancellationToken: source.Token));
-        Assert.Equal(new uint[] { 0x40, 0x80, 0x40, 0x80 }, actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions);
     }
 }
 
@@ -431,7 +436,10 @@ public class RescueFailureLogTests
             query.Data[RescueFailureLog.NativeOperationKey] = "QueryDisplayConfig";
             var rollback = new System.ComponentModel.Win32Exception(87, "private payload");
             rollback.Data[RescueFailureLog.NativeOperationKey] = "untrusted text";
+            var topology = new System.ComponentModel.Win32Exception(50, "private payload");
+            topology.Data[RescueFailureLog.NativeOperationKey] = "SetDisplayConfig.ValidateTopology";
             RescueFailureLog.TryWrite(directory, "startup", new AggregateException(query, rollback));
+            RescueFailureLog.TryWrite(directory, "startup", topology);
             var log = File.ReadAllText(Path.Combine(directory, "rescue-failures.log"));
             Assert.Contains("stage=restore", log);
             Assert.Contains("stage=unknown", log);
@@ -439,7 +447,425 @@ public class RescueFailureLogTests
             Assert.DoesNotContain("untrusted text", log);
             Assert.Contains("api=QueryDisplayConfig win32=5", log);
             Assert.Contains("api=unknown win32=87", log);
+            Assert.Contains("api=SetDisplayConfig.ValidateTopology win32=50", log);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+}
+
+public class DisplayTopologyPlannerModeTests
+{
+    private const int PathSize = 72;
+    private const int ModeSize = 64;
+    private const uint InvalidIndex = uint.MaxValue;
+
+    private static WindowsDisplayService.Target Tv => new(1, 0, 10, "tv", "TV", 1, 2, 0);
+
+    private static WindowsDisplayService.Target Internal => new(1, 0, 20, "internal", "Monitor", 3, 4, 0);
+
+    private static byte[] Path(uint source, uint target, uint sourceMode, uint targetMode)
+    {
+        var bytes = new byte[PathSize];
+        BitConverter.GetBytes(1u).CopyTo(bytes, 0);
+        BitConverter.GetBytes(source).CopyTo(bytes, 8);
+        BitConverter.GetBytes(sourceMode).CopyTo(bytes, 12);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 20);
+        BitConverter.GetBytes(target).CopyTo(bytes, 28);
+        BitConverter.GetBytes(targetMode).CopyTo(bytes, 32);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 60);
+        return bytes;
+    }
+
+    /// <summary>64-byte source mode record with the desktop position the driver cares about.</summary>
+    private static byte[] SourceMode(uint id, uint width, uint height, int x, int y = 0)
+    {
+        var bytes = new byte[ModeSize];
+        BitConverter.GetBytes(1u).CopyTo(bytes, 0);
+        BitConverter.GetBytes(id).CopyTo(bytes, 4);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 8);
+        BitConverter.GetBytes(width).CopyTo(bytes, 16);
+        BitConverter.GetBytes(height).CopyTo(bytes, 20);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 24);
+        BitConverter.GetBytes(x).CopyTo(bytes, 28);
+        BitConverter.GetBytes(y).CopyTo(bytes, 32);
+        return bytes;
+    }
+
+    private static byte[] TargetMode(uint id)
+    {
+        var bytes = new byte[ModeSize];
+        BitConverter.GetBytes(2u).CopyTo(bytes, 0);
+        BitConverter.GetBytes(id).CopyTo(bytes, 4);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 8);
+        BitConverter.GetBytes(594_000_000u).CopyTo(bytes, 16);
+        BitConverter.GetBytes(3840u).CopyTo(bytes, 40);
+        return bytes;
+    }
+
+    private static byte[] WithPosition(byte[] source, int x, int y = 0)
+    {
+        var copy = (byte[])source.Clone();
+        BitConverter.GetBytes((uint)x).CopyTo(copy, 28);
+        BitConverter.GetBytes((uint)y).CopyTo(copy, 32);
+        return copy;
+    }
+
+    private static WindowsDisplayService.Snapshot Snapshot(uint flags, byte[][] modes, params byte[][] paths) =>
+        new(1, flags, PathSize, ModeSize, Convert.ToBase64String(paths.SelectMany(p => p).ToArray()),
+            modes.Length == 0 ? string.Empty : Convert.ToBase64String(modes.SelectMany(m => m).ToArray()),
+            [Tv, Internal]);
+
+    [Fact]
+    public void Tv_only_moves_the_source_that_was_offscreen_in_extend_to_the_origin()
+    {
+        var internalSource = SourceMode(0, 1920, 1080, 0);
+        var tvSource = SourceMode(1, 1920, 1080, 1920);
+        var target20 = TargetMode(20);
+        var target10 = TargetMode(10);
+        var modes = new[] { internalSource, target20, tvSource, target10 };
+        var baseline = Snapshot(2, modes, Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+        var available = Snapshot(1, modes, Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+
+        var result = DisplayTopologyPlanner.Create(baseline, available, Tv, Internal, DisplayMode.TvOnly);
+
+        Assert.True(result.ModesResolved);
+        Assert.Equal(PathSize, result.Paths.Length);
+        Assert.Equal(2 * ModeSize, result.Modes.Length);
+        Assert.Equal(0u, BitConverter.ToUInt32(result.Paths, 12));
+        Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, 32));
+        Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, 68) & 1);
+        var source = result.Modes.AsSpan(0, ModeSize);
+        Assert.Equal(0u, BitConverter.ToUInt32(source[28..]));
+        Assert.Equal(0u, BitConverter.ToUInt32(source[32..]));
+        Assert.Equal(1920u, BitConverter.ToUInt32(source[16..]));
+        Assert.Equal(1080u, BitConverter.ToUInt32(source[20..]));
+        Assert.Equal(1u, BitConverter.ToUInt32(source[24..]));
+        // Everything but the position is copied verbatim from the active snapshot.
+        Assert.True(source.SequenceEqual(WithPosition(tvSource, 0)));
+        Assert.True(result.Modes.AsSpan(ModeSize, ModeSize).SequenceEqual(target10));
+    }
+
+    [Fact]
+    public void Extend_lays_the_kept_sources_side_by_side_and_reindexes_modes()
+    {
+        var internalSource = SourceMode(0, 1920, 1080, 0);
+        var tvSource = SourceMode(1, 2560, 1440, 5000);
+        var target20 = TargetMode(20);
+        var target10 = TargetMode(10);
+        var modes = new[] { internalSource, target20, tvSource, target10 };
+        var baseline = Snapshot(2, modes, Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+        var available = Snapshot(1, modes, Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+
+        var result = DisplayTopologyPlanner.Create(baseline, available, Tv, Internal, DisplayMode.Extend);
+
+        Assert.True(result.ModesResolved);
+        Assert.Equal(2 * PathSize, result.Paths.Length);
+        Assert.Equal(4 * ModeSize, result.Modes.Length);
+        // Sources occupy indices 0..1 (internal, TV); targets 2..3.
+        Assert.Equal(0u, BitConverter.ToUInt32(result.Paths, 12));
+        Assert.Equal(2u, BitConverter.ToUInt32(result.Paths, 32));
+        Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, PathSize + 12));
+        Assert.Equal(3u, BitConverter.ToUInt32(result.Paths, PathSize + 32));
+        var internalResult = result.Modes.AsSpan(0, ModeSize);
+        var tvResult = result.Modes.AsSpan(ModeSize, ModeSize);
+        Assert.Equal(0u, BitConverter.ToUInt32(internalResult[28..]));
+        Assert.Equal(1920u, BitConverter.ToUInt32(tvResult[28..]));
+        Assert.Equal(0u, BitConverter.ToUInt32(tvResult[32..]));
+        Assert.Equal(2560u, BitConverter.ToUInt32(tvResult[16..]));
+        Assert.True(internalResult.SequenceEqual(WithPosition(internalSource, 0)));
+        Assert.True(tvResult.SequenceEqual(WithPosition(tvSource, 1920)));
+        Assert.True(result.Modes.AsSpan(2 * ModeSize, ModeSize).SequenceEqual(target20));
+        Assert.True(result.Modes.AsSpan(3 * ModeSize, ModeSize).SequenceEqual(target10));
+    }
+
+    [Fact]
+    public void Mirror_keeps_a_single_source_record()
+    {
+        var source = SourceMode(0, 1920, 1080, 0);
+        var target20 = TargetMode(20);
+        var target10 = TargetMode(10);
+        var modes = new[] { source, target20, target10 };
+        var baseline = Snapshot(2, modes, Path(0, 20, 0, 1), Path(0, 10, 0, 2));
+        var available = Snapshot(1, modes, Path(0, 20, 0, 1), Path(0, 10, 0, 2));
+
+        var result = DisplayTopologyPlanner.Create(baseline, available, Tv, Internal, DisplayMode.Mirror);
+
+        Assert.True(result.ModesResolved);
+        Assert.Equal(2 * PathSize, result.Paths.Length);
+        Assert.Equal(3 * ModeSize, result.Modes.Length);
+        Assert.Equal(0u, BitConverter.ToUInt32(result.Paths, 12));
+        Assert.Equal(0u, BitConverter.ToUInt32(result.Paths, PathSize + 12));
+        Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, 32));
+        Assert.Equal(2u, BitConverter.ToUInt32(result.Paths, PathSize + 32));
+        Assert.True(result.Modes.AsSpan(0, ModeSize).SequenceEqual(source));
+    }
+
+    [Fact]
+    public void Missing_mode_info_falls_back_to_paths_only()
+    {
+        var baseline = Snapshot(2, [], Path(0, 20, 0, 0));
+        var available = Snapshot(1, [], Path(0, 20, 0, 0), Path(0, 10, 0, 0));
+
+        var result = DisplayTopologyPlanner.Create(baseline, available, Tv, Internal, DisplayMode.TvOnly);
+
+        Assert.False(result.ModesResolved);
+        Assert.Empty(result.Modes);
+        Assert.Equal(PathSize, result.Paths.Length);
+        Assert.Equal(InvalidIndex, BitConverter.ToUInt32(result.Paths, 12));
+        Assert.Equal(InvalidIndex, BitConverter.ToUInt32(result.Paths, 32));
+        Assert.Equal(1u, BitConverter.ToUInt32(result.Paths, 68) & 1);
+    }
+
+    [Fact]
+    public void Mode_record_from_a_different_identity_is_not_reused()
+    {
+        // The path references record 0, but that record belongs to another source.
+        var baseline = Snapshot(2, [SourceMode(99, 1920, 1080, 0), TargetMode(10)], Path(0, 10, 0, 1));
+        var available = Snapshot(1, [SourceMode(99, 1920, 1080, 0), TargetMode(10)], Path(0, 10, 0, 1), Path(0, 20, 0, 1));
+
+        var result = DisplayTopologyPlanner.Create(baseline, available, Tv, Internal, DisplayMode.TvOnly);
+
+        Assert.False(result.ModesResolved);
+        Assert.Empty(result.Modes);
+        Assert.Equal(InvalidIndex, BitConverter.ToUInt32(result.Paths, 12));
+        Assert.Equal(InvalidIndex, BitConverter.ToUInt32(result.Paths, 32));
+    }
+}
+
+public class WindowsDisplayServiceModeForwardingTests
+{
+    private static WindowsDisplayService.Target Tv => new(1, 0, 10, "tv", "TV", 1, 2, 0);
+
+    private static WindowsDisplayService.Target Internal => new(1, 0, 20, "internal", "Monitor", 3, 4, 0);
+
+    private static byte[] Path(uint source, uint target, uint sourceMode, uint targetMode)
+    {
+        var bytes = new byte[72];
+        BitConverter.GetBytes(1u).CopyTo(bytes, 0);
+        BitConverter.GetBytes(source).CopyTo(bytes, 8);
+        BitConverter.GetBytes(sourceMode).CopyTo(bytes, 12);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 20);
+        BitConverter.GetBytes(target).CopyTo(bytes, 28);
+        BitConverter.GetBytes(targetMode).CopyTo(bytes, 32);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 60);
+        return bytes;
+    }
+
+    private static byte[] Mode(uint type, uint id)
+    {
+        var bytes = new byte[64];
+        BitConverter.GetBytes(type).CopyTo(bytes, 0);
+        BitConverter.GetBytes(id).CopyTo(bytes, 4);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 8);
+        return bytes;
+    }
+
+    private static WindowsDisplayService.Snapshot Snapshot(uint flags, byte[][] modes, params byte[][] paths) =>
+        new(1, flags, 72, 64, Convert.ToBase64String(paths.SelectMany(p => p).ToArray()),
+            modes.Length == 0 ? string.Empty : Convert.ToBase64String(modes.SelectMany(m => m).ToArray()), [Tv, Internal]);
+
+    [Fact]
+    public async Task Apply_forwards_resolved_modes_to_validate_and_apply()
+    {
+        var s0 = Mode(1, 0);
+        var t20 = Mode(2, 20);
+        var s1 = Mode(1, 1);
+        var t10 = Mode(2, 10);
+        var active = Snapshot(2, [s0, t20, s1, t10], Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+        var tvOnly = Snapshot(2, [s1, t10], Path(1, 10, 0, 1));
+        var all = Snapshot(1, [s0, t20, s1, t10], Path(0, 20, 0, 1), Path(1, 10, 2, 3));
+        var calls = new List<(byte[] Modes, uint Action)>();
+        var applied = false;
+        var service = new WindowsDisplayService(
+            new("tv", 1, 2, AllowWrites: true, InternalDisplay: new("internal", 3, 4)),
+            flags => flags == 1 ? all : applied ? tvOnly : active,
+            (p, m, action) =>
+            {
+                if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
+                calls.Add((m, action));
+                if (action == 0xA0) applied = true;
+                return 0;
+            })
+        {
+            TopologyVerifyTimeoutMs = 100,
+            ModeVerifyTimeoutMs = 100,
+            VerifyPollIntervalMs = 1,
+        };
+
+        var result = await service.ApplyAsync(DisplayMode.TvOnly);
+
+        Assert.Equal(DisplayMode.TvOnly, result.Mode);
+        Assert.Equal(new uint[] { 0x60, 0xA0 }, calls.Select(c => c.Action));
+        Assert.All(calls, call =>
+        {
+            Assert.Equal(2 * 64, call.Modes.Length);
+            Assert.True(call.Modes.AsSpan(0, 64).SequenceEqual(s1));
+            Assert.True(call.Modes.AsSpan(64, 64).SequenceEqual(t10));
+        });
+    }
+}
+
+public class DisplayTopologyFlagTests
+{
+    [Theory]
+    [InlineData(DisplayMode.TvOnly, 0x08u)]
+    [InlineData(DisplayMode.InternalOnly, 0x01u)]
+    [InlineData(DisplayMode.Extend, 0x04u)]
+    [InlineData(DisplayMode.Mirror, 0x02u)]
+    public void Maps_each_mode_to_its_windows_topology_flag(DisplayMode mode, uint expected) =>
+        Assert.Equal(expected, WindowsDisplayService.TopologyFlagFor(mode));
+
+    [Theory]
+    [InlineData(DisplayMode.TvOnly, 0x08u, 0x88u)]
+    [InlineData(DisplayMode.InternalOnly, 0x01u, 0x81u)]
+    [InlineData(DisplayMode.Extend, 0x04u, 0x84u)]
+    [InlineData(DisplayMode.Mirror, 0x02u, 0x82u)]
+    public void Apply_flags_add_only_apply(DisplayMode mode, uint flag, uint expected)
+    {
+        // No SDC_SAVE_TO_DATABASE and no SDC_ALLOW_CHANGES: the driver rejected
+        // both combinations (87) and the fallback covers a refusal.
+        Assert.Equal(expected, WindowsDisplayService.TopologyApplyFlags(mode));
+        Assert.Equal(flag | WindowsDisplayService.SdcApply, WindowsDisplayService.TopologyApplyFlags(mode));
+    }
+
+    [Theory]
+    [InlineData(DisplayMode.TvOnly, 0x08u, 0x48u)]
+    [InlineData(DisplayMode.InternalOnly, 0x01u, 0x41u)]
+    [InlineData(DisplayMode.Extend, 0x04u, 0x44u)]
+    [InlineData(DisplayMode.Mirror, 0x02u, 0x42u)]
+    public void Validate_flags_add_only_validate(DisplayMode mode, uint flag, uint expected)
+    {
+        Assert.Equal(expected, WindowsDisplayService.TopologyValidateFlags(mode));
+        Assert.Equal(flag | WindowsDisplayService.SdcValidate, WindowsDisplayService.TopologyValidateFlags(mode));
+    }
+
+    [Fact]
+    public void Supplied_flags_are_identical_to_the_rollback_pair()
+    {
+        // Hardware evidence: 0x70 (with SDC_TOPOLOGY_SUPPLIED) is refused with
+        // 87, while the rollback pair 0x60/0xA0 returns 0.
+        Assert.Equal(0x60u, WindowsDisplayService.SuppliedValidateFlags);
+        Assert.Equal(0xA0u, WindowsDisplayService.SuppliedApplyFlags);
+        Assert.Equal(WindowsDisplayService.SuppliedValidateFlags, WindowsDisplayService.RestoreValidateFlags);
+        Assert.Equal(WindowsDisplayService.SuppliedApplyFlags, WindowsDisplayService.RestoreApplyFlags);
+    }
+
+    [Fact]
+    public void No_path_uses_allow_changes_or_topology_supplied()
+    {
+        var all = new[]
+        {
+            DisplayMode.TvOnly, DisplayMode.InternalOnly, DisplayMode.Extend, DisplayMode.Mirror,
+        }.SelectMany(mode => new[] { WindowsDisplayService.TopologyValidateFlags(mode), WindowsDisplayService.TopologyApplyFlags(mode) })
+            .Append(WindowsDisplayService.SuppliedValidateFlags)
+            .Append(WindowsDisplayService.SuppliedApplyFlags)
+            .Append(WindowsDisplayService.RestoreValidateFlags)
+            .Append(WindowsDisplayService.RestoreApplyFlags);
+        foreach (var flags in all)
+        {
+            Assert.Equal(0u, flags & 0x400); // SDC_ALLOW_CHANGES
+            Assert.Equal(0u, flags & 0x10);  // SDC_TOPOLOGY_SUPPLIED
+        }
+    }
+
+    [Fact]
+    public void Fallback_accepts_only_unavailable_topology_codes()
+    {
+        Assert.True(WindowsDisplayService.IsTopologyUnavailable(WindowsDisplayService.ErrorGenFailure));
+        Assert.True(WindowsDisplayService.IsTopologyUnavailable(WindowsDisplayService.ErrorNotSupported));
+        Assert.True(WindowsDisplayService.IsTopologyUnavailable(WindowsDisplayService.ErrorInvalidParameter));
+        Assert.False(WindowsDisplayService.IsTopologyUnavailable(0));
+        Assert.False(WindowsDisplayService.IsTopologyUnavailable(5));
+    }
+}
+
+public class WindowsDisplayTopologyApplyTests
+{
+    private static byte[] Path(uint source, uint target)
+    {
+        var bytes = new byte[72];
+        BitConverter.GetBytes(1u).CopyTo(bytes, 0);
+        BitConverter.GetBytes(source).CopyTo(bytes, 8);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 20);
+        BitConverter.GetBytes(target).CopyTo(bytes, 28);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 32);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 60);
+        BitConverter.GetBytes(1u).CopyTo(bytes, 68);
+        return bytes;
+    }
+
+    private static WindowsDisplayService.Snapshot Snapshot(uint flags, params byte[][] paths)
+    {
+        var modes = new byte[128];
+        BitConverter.GetBytes(1u).CopyTo(modes, 0);
+        BitConverter.GetBytes(1u).CopyTo(modes, 8);
+        BitConverter.GetBytes(2u).CopyTo(modes, 64);
+        BitConverter.GetBytes(20u).CopyTo(modes, 68);
+        BitConverter.GetBytes(1u).CopyTo(modes, 72);
+        return new(1, flags, 72, 64, Convert.ToBase64String(paths.SelectMany(p => p).ToArray()), Convert.ToBase64String(modes),
+            [new(1, 0, 10, "tv", "TV", 1, 2, 0), new(1, 0, 20, "internal", "Monitor", 3, 4, 0)]);
+    }
+
+    [Fact]
+    public async Task Flags_apply_without_the_supplied_configuration()
+    {
+        var active = Snapshot(2, Path(0, 20));
+        var tvOnly = Snapshot(2, Path(0, 10));
+        var all = Snapshot(1, Path(0, 20), Path(0, 10), Path(1, 10));
+        var calls = new List<uint>();
+        var applied = false;
+        var service = new WindowsDisplayService(
+            new("tv", 1, 2, AllowWrites: true, InternalDisplay: new("internal", 3, 4)),
+            flags => flags == 1 ? all : applied ? tvOnly : active,
+            (_, _, action) =>
+            {
+                calls.Add(action);
+                if (action == WindowsDisplayService.TopologyApplyFlags(DisplayMode.TvOnly)) applied = true;
+                return 0;
+            })
+        {
+            TopologyVerifyTimeoutMs = 100,
+            ModeVerifyTimeoutMs = 100,
+            VerifyPollIntervalMs = 1,
+        };
+
+        var result = await service.ApplyAsync(DisplayMode.TvOnly);
+
+        Assert.Equal(DisplayMode.TvOnly, result.Mode);
+        Assert.Equal(
+            new[] { WindowsDisplayService.TopologyValidateFlags(DisplayMode.TvOnly), WindowsDisplayService.TopologyApplyFlags(DisplayMode.TvOnly) },
+            calls);
+    }
+
+    [Fact]
+    public async Task Unavailable_topology_flag_falls_back_to_the_supplied_configuration()
+    {
+        var active = Snapshot(2, Path(0, 20));
+        var tvOnly = Snapshot(2, Path(0, 10));
+        var all = Snapshot(1, Path(0, 20), Path(0, 10), Path(1, 10));
+        var topologyCalls = 0;
+        var supplied = new List<uint>();
+        var applied = false;
+        var service = new WindowsDisplayService(
+            new("tv", 1, 2, AllowWrites: true, InternalDisplay: new("internal", 3, 4)),
+            flags => flags == 1 ? all : applied ? tvOnly : active,
+            (_, _, action) =>
+            {
+                if (DisplayCallTestHelpers.IsTopology(action)) { topologyCalls++; return WindowsDisplayService.ErrorNotSupported; }
+                supplied.Add(action);
+                if (action == 0xA0) applied = true;
+                return 0;
+            })
+        {
+            TopologyVerifyTimeoutMs = 100,
+            ModeVerifyTimeoutMs = 100,
+            VerifyPollIntervalMs = 1,
+        };
+
+        var result = await service.ApplyAsync(DisplayMode.TvOnly);
+
+        Assert.Equal(DisplayMode.TvOnly, result.Mode);
+        Assert.Equal(1, topologyCalls);
+        Assert.Equal(new uint[] { 0x60, 0xA0 }, supplied);
     }
 }

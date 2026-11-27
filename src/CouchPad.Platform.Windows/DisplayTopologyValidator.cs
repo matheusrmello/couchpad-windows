@@ -10,9 +10,16 @@ public static class DisplayTopologyValidator
         ArgumentNullException.ThrowIfNull(proposal);
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         if (proposal.Paths.Length == 0 || proposal.Paths.Length % 72 != 0) throw new ArgumentException("Invalid path array.", nameof(proposal));
-        var handle = GCHandle.Alloc(proposal.Paths, GCHandleType.Pinned);
-        try { return SetDisplayConfig((uint)(proposal.Paths.Length / 72), handle.AddrOfPinnedObject(), 0, IntPtr.Zero, Validate | SuppliedConfig); }
-        finally { handle.Free(); }
+        if (proposal.Modes.Length % 64 != 0) throw new ArgumentException("Invalid mode array.", nameof(proposal));
+        var pathHandle = GCHandle.Alloc(proposal.Paths, GCHandleType.Pinned);
+        var modeHandle = GCHandle.Alloc(proposal.Modes, GCHandleType.Pinned);
+        try
+        {
+            return SetDisplayConfig((uint)(proposal.Paths.Length / 72), pathHandle.AddrOfPinnedObject(),
+                (uint)(proposal.Modes.Length / 64), proposal.Modes.Length == 0 ? IntPtr.Zero : modeHandle.AddrOfPinnedObject(),
+                Validate | SuppliedConfig);
+        }
+        finally { modeHandle.Free(); pathHandle.Free(); }
     }
     public static int ValidateSnapshot(WindowsDisplayService.Snapshot snapshot)
     {

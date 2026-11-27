@@ -39,6 +39,7 @@ public sealed class DisplayServiceFencingTests : IDisposable
             flags => flags == 1 ? all : active,
             (paths, modes, action) =>
             {
+                if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
                 actions.Add(action);
                 return 0;
             }, context);
@@ -73,8 +74,9 @@ public sealed class DisplayServiceFencingTests : IDisposable
             },
             (paths, modes, action) =>
             {
+                if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
                 actions.Add(action);
-                if (action == 0x80) applied = true;
+                if (action == 0xA0) applied = true;
                 return 0;
             }, context)
         {
@@ -86,7 +88,7 @@ public sealed class DisplayServiceFencingTests : IDisposable
 
         // An uncertain verification is never swallowed by the polling loop and
         // never starts a competing rollback; only validate and apply happened.
-        Assert.Equal(new uint[] { 0x40, 0x80 }, actions);
+        Assert.Equal(new uint[] { 0x60, 0xA0 }, actions);
     }
 
     public void Dispose()

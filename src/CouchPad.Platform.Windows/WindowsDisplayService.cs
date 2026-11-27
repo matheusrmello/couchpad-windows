@@ -28,8 +28,20 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     private const int DefaultTopologyVerifyTimeoutMs = 6_000;
     private const int DefaultModeVerifyTimeoutMs = 3_000;
     private const int DefaultVerifyPollIntervalMs = 200;
+    // Cap the per-verification diagnostics so the local log stays readable.
+    private const int DiagnosticsMaxPolls = 8;
     private const uint DisplayDeviceAttachedToDesktop = 0x1;
     private const uint DmPelsWidth = 0x80000, DmPelsHeight = 0x100000, DmDisplayFrequency = 0x400000;
+    // Topology flags are the primitive Win+P uses: Windows owns the layout, so
+    // it really collapses the paths a supplied configuration leaves active.
+    private const uint TopologyInternal = 0x01, TopologyClone = 0x02, TopologyExtend = 0x04, TopologyExternal = 0x08;
+    internal const uint SdcUseSuppliedConfig = 0x20;
+    internal const uint SdcValidate = 0x40;
+    internal const uint SdcApply = 0x80;
+    // A driver that cannot express the requested topology through the standard
+    // flag answers one of these codes: 31 ERROR_GEN_FAILURE, 50
+    // ERROR_NOT_SUPPORTED, 87 ERROR_INVALID_PARAMETER.
+    internal const int ErrorGenFailure = 31, ErrorNotSupported = 50, ErrorInvalidParameter = 87;
 
     internal static int DevModeSizeBytes => Marshal.SizeOf<DevMode>();
     internal static int DisplayDeviceSizeBytes => Marshal.SizeOf<DisplayDevice>();
@@ -53,6 +65,13 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     internal int ModeVerifyTimeoutMs { get; set; } = DefaultModeVerifyTimeoutMs;
 
     internal int VerifyPollIntervalMs { get; set; } = DefaultVerifyPollIntervalMs;
+
+    /// <summary>
+    /// Diagnostics record the real CCD/GDI calls. The internal test seams replace
+    /// those calls, so they run with diagnostics off and tests stay side-effect
+    /// free (no writes into %LOCALAPPDATA%).
+    /// </summary>
+    private bool DiagnosticsEnabled => _setOverride is null;
 
     public WindowsDisplayService(WindowsDisplayOptions options, RescueTransactionContext? transaction = null)
     {
@@ -310,6 +329,19 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             var internalDisplay = SelectTarget(all.Targets, selector.DevicePath, selector.EdidManufacturer, selector.EdidProduct, selector.ExactName);
             var proposal = DisplayTopologyPlanner.Create(before, all, tv, internalDisplay, mode);
             var requestedMode = ResolveRequestedMode(normalized);
+            if (DiagnosticsEnabled)
+            {
+                var ids = FindTvPathIds(proposal.Paths, tv);
+                DisplayDiagnostics.Write("apply-begin",
+                    ("mode", mode.ToString()),
+                    ("requestedMode", requestedMode is null ? null : $"{requestedMode.Width}x{requestedMode.Height}@{requestedMode.RefreshHz}"),
+                    ("paths", proposal.Paths.Length / PathSize),
+                    ("modes", proposal.Modes.Length / ModeSize),
+                    ("modesResolved", proposal.ModesResolved),
+                    ("reason", proposal.ModesResolved ? null : "no-mode-info"),
+                    ("sourceId", ids?.SourceId),
+                    ("targetId", ids?.TargetId));
+            }
             // The EDID cached in the registry can be stale: it may report a lower
             // pixel clock or omit a VIC while the sink is already running that
             // mode. Only the active sink is authoritative, so the EDID is
@@ -341,12 +373,13 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
 
             string? gdiDeviceName = null;
             DisplayState? after = null;
+            var useSuppliedTopology = false;
             DisplayTransaction.Execute(
-                () => SetConfiguration(proposal.Paths, Array.Empty<byte>(), 0x40),
+                () => useSuppliedTopology = ValidateTopology(mode, proposal),
                 () =>
                 {
                     markAttempted();
-                    SetConfiguration(proposal.Paths, Array.Empty<byte>(), 0x80);
+                    ApplyTopology(mode, proposal, useSuppliedTopology);
                     EnsureMutationAllowed();
                     if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised);
                     if (scalePercent is { } scale && dpiKey is not null && !PerMonitorDpi.Apply(dpiKey, scale))
@@ -376,6 +409,51 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             ? new DisplayModeOption(width, height, refresh)
             : null;
 
+    /// <summary>Windows topology flag for the requested mode, the same primitive Win+P uses.</summary>
+    internal static uint TopologyFlagFor(DisplayMode mode) => mode switch
+    {
+        DisplayMode.TvOnly => TopologyExternal,
+        DisplayMode.InternalOnly => TopologyInternal,
+        DisplayMode.Extend => TopologyExtend,
+        DisplayMode.Mirror => TopologyClone,
+        _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+    };
+
+    /// <summary>
+    /// Validate-only call: Windows answers support without touching the display.
+    /// SDC_ALLOW_CHANGES is deliberately absent: it is incompatible with a pure
+    /// topology flag and makes the driver answer ERROR_INVALID_PARAMETER (87).
+    /// </summary>
+    internal static uint TopologyValidateFlags(DisplayMode mode) =>
+        TopologyFlagFor(mode) | SdcValidate;
+
+    /// <summary>Apply call: Windows picks the paths. No SDC_SAVE_TO_DATABASE.</summary>
+    internal static uint TopologyApplyFlags(DisplayMode mode) =>
+        TopologyFlagFor(mode) | SdcApply;
+
+    /// <summary>
+    /// Supplied configuration: the caller owns the layout through the path
+    /// array. This is exactly the rollback pair — SDC_TOPOLOGY_SUPPLIED (0x10)
+    /// is deliberately absent because the driver rejects it (87) while
+    /// 0x60/0xA0 are proven on hardware. No SDC_ALLOW_CHANGES either.
+    /// </summary>
+    internal static uint SuppliedValidateFlags => SdcUseSuppliedConfig | SdcValidate;
+
+    internal static uint SuppliedApplyFlags => SdcUseSuppliedConfig | SdcApply;
+
+    /// <summary>Restore reuses the supplied pair: same flags, proven on hardware.</summary>
+    internal static uint RestoreValidateFlags => SuppliedValidateFlags;
+
+    internal static uint RestoreApplyFlags => SuppliedApplyFlags;
+
+    /// <summary>
+    /// True when the driver refused the topology flag itself, so the supplied
+    /// configuration is the documented fallback. Any other code is a real
+    /// failure and must not be hidden by the fallback.
+    /// </summary>
+    internal static bool IsTopologyUnavailable(int error) =>
+        error is ErrorGenFailure or ErrorNotSupported or ErrorInvalidParameter;
+
     public Task RestoreAsync(DisplayState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -404,8 +482,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             if (DisplaySnapshotComparer.SemanticallyEqual(target, before)) return;
             var (paths, modes) = DecodeSnapshot(target);
             DisplayTransaction.Execute(
-                () => SetConfiguration(paths, modes, 0x40),
-                () => { SetConfiguration(paths, modes, 0x80); EnsureMutationAllowed(); },
+                () => SetConfiguration(paths, modes, RestoreValidateFlags),
+                () => { SetConfiguration(paths, modes, RestoreApplyFlags); EnsureMutationAllowed(); },
                 () => { VerifySnapshot(target); EnsureMutationAllowed(); },
                 () => RestoreSnapshot(before), cancellationToken);
         }
@@ -415,8 +493,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     private void RestoreSnapshot(Snapshot snapshot)
     {
         var (paths, modes) = DecodeSnapshot(snapshot);
-        SetConfiguration(paths, modes, 0x40);
-        SetConfiguration(paths, modes, 0x80);
+        SetConfiguration(paths, modes, RestoreValidateFlags);
+        SetConfiguration(paths, modes, RestoreApplyFlags);
         VerifySnapshot(snapshot);
     }
 
@@ -438,27 +516,130 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         return (paths, modes);
     }
 
-    private void SetConfiguration(byte[] paths, byte[] modes, uint action)
+    /// <summary>
+    /// Runs one supplied-configuration call with the exact native flags passed
+    /// to it: validate and apply are selected from the flags themselves, so the
+    /// seam and the local log always show what Windows really received.
+    /// </summary>
+    private int SetConfiguration(byte[] paths, byte[] modes, uint flags)
     {
-        if (action == 0x80 && _transaction is not null)
+        var apply = (flags & SdcApply) != 0;
+        if (apply && _transaction is not null)
         {
+            var result = 0;
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
-                () => SetConfigurationCore(paths, modes, action), deadline.Token).GetAwaiter().GetResult();
-            return;
+                () => result = SetConfigurationCore(paths, modes, flags), deadline.Token).GetAwaiter().GetResult();
+            return result;
         }
-        if (action == 0x80) EnsureMutationAllowed();
-        SetConfigurationCore(paths, modes, action);
+        if (apply) EnsureMutationAllowed();
+        return SetConfigurationCore(paths, modes, flags);
     }
 
-    private void SetConfigurationCore(byte[] paths, byte[] modes, uint action)
+    private int SetConfigurationCore(byte[] paths, byte[] modes, uint flags)
     {
-        var operation = action == 0x40 ? "SetDisplayConfig.Validate" : "SetDisplayConfig.Apply";
-        if (_setOverride is not null) { Check(_setOverride(paths, modes, action), operation); return; }
+        var operation = (flags & SdcValidate) != 0 ? "SetDisplayConfig.Validate" : "SetDisplayConfig.Apply";
+        if (_setOverride is not null)
+        {
+            var overridden = _setOverride(paths, modes, flags);
+            Check(overridden, operation);
+            return overridden;
+        }
         var pathPin = GCHandle.Alloc(paths, GCHandleType.Pinned);
         var modePin = GCHandle.Alloc(modes, GCHandleType.Pinned);
-        try { Check(SetDisplayConfig((uint)(paths.Length / PathSize), pathPin.AddrOfPinnedObject(), (uint)(modes.Length / ModeSize), modes.Length == 0 ? IntPtr.Zero : modePin.AddrOfPinnedObject(), action | 0x20), operation); }
+        try
+        {
+            var result = SetDisplayConfig((uint)(paths.Length / PathSize), pathPin.AddrOfPinnedObject(), (uint)(modes.Length / ModeSize), modes.Length == 0 ? IntPtr.Zero : modePin.AddrOfPinnedObject(), flags);
+            // Log the raw return code before Check so a failure keeps its evidence.
+            var fields = new List<(string, object?)>
+            {
+                ("action", $"0x{flags:X3}"),
+                ("pathsBytes", paths.Length),
+                ("modesBytes", modes.Length),
+                ("result", result),
+            };
+            if (result != 0) fields.Add(("win32", result));
+            DisplayDiagnostics.Write("setconfig", fields.ToArray());
+            Check(result, operation);
+            return result;
+        }
         finally { pathPin.Free(); modePin.Free(); }
+    }
+
+    /// <summary>
+    /// Validates the requested topology through the standard Windows flags, the
+    /// primitive Win+P uses. A driver that refuses the flag is answered by the
+    /// supplied path/mode proposal instead, which keeps the previous behaviour
+    /// as the fallback. Returns true when the apply must use the supplied
+    /// configuration.
+    /// </summary>
+    private bool ValidateTopology(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal)
+    {
+        var flags = TopologyValidateFlags(mode);
+        var result = SetTopologyCore(flags);
+        LogTopologyApply("validate", mode, "flags", flags, result);
+        if (result == 0) return false;
+        if (!IsTopologyUnavailable(result)) Check(result, "SetDisplayConfig.ValidateTopology");
+        var supplied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedValidateFlags);
+        LogTopologyApply("validate", mode, "supplied", SuppliedValidateFlags, supplied);
+        return true;
+    }
+
+    /// <summary>
+    /// Applies the requested topology. The standard flags own the layout, so
+    /// Windows removes the paths a supplied configuration only overwrites; the
+    /// supplied configuration is used when validation already reported the flag
+    /// unavailable, or when the flag itself becomes unavailable at apply time.
+    /// </summary>
+    private void ApplyTopology(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal, bool useSupplied)
+    {
+        if (useSupplied)
+        {
+            var supplied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedApplyFlags);
+            LogTopologyApply("apply", mode, "supplied", SuppliedApplyFlags, supplied);
+            return;
+        }
+        var flags = TopologyApplyFlags(mode);
+        var result = SetTopology(flags);
+        LogTopologyApply("apply", mode, "flags", flags, result);
+        if (result == 0) return;
+        if (!IsTopologyUnavailable(result)) Check(result, "SetDisplayConfig.ApplyTopology");
+        var validate = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedValidateFlags);
+        LogTopologyApply("apply", mode, "supplied", SuppliedValidateFlags, validate);
+        var applied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedApplyFlags);
+        LogTopologyApply("apply", mode, "supplied", SuppliedApplyFlags, applied);
+    }
+
+    /// <summary>Topology applies share the supplied path's rescue gating.</summary>
+    private int SetTopology(uint flags)
+    {
+        if (_transaction is null) return SetTopologyCore(flags);
+        var result = 0;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
+            () => result = SetTopologyCore(flags), deadline.Token).GetAwaiter().GetResult();
+        return result;
+    }
+
+    private int SetTopologyCore(uint flags)
+    {
+        if (_setOverride is not null) return _setOverride([], [], flags);
+        return SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, flags);
+    }
+
+    /// <summary>
+    /// Records which topology path was used. The flag call carries the raw
+    /// return code, so a fallback keeps the evidence that triggered it.
+    /// </summary>
+    private void LogTopologyApply(string stage, DisplayMode mode, string via, uint flags, int result)
+    {
+        if (!DiagnosticsEnabled) return;
+        DisplayDiagnostics.Write("topology-apply",
+            ("stage", stage),
+            ("mode", mode.ToString()),
+            ("via", via),
+            ("flags", $"0x{flags:X3}"),
+            ("result", result));
     }
 
     /// <summary>
@@ -483,6 +664,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         if (_changeModeOverride is not null) return ClassifyModeChange(_changeModeOverride(mode), string.Empty, mode, advertised);
 
         var deviceName = WaitForDisplayReady(TryResolveAttachedGdiDeviceName, mode);
+        if (DiagnosticsEnabled)
+            DisplayDiagnostics.Write("mode-begin",
+                ("device", deviceName),
+                ("width", mode.Width),
+                ("height", mode.Height),
+                ("hz", mode.RefreshHz));
         var devMode = FindDisplayMode(deviceName, mode) ?? throw DisplayApplyException.ForMode(
             DisplayApplyErrorCode.UnsupportedMode,
             mode,
@@ -490,6 +677,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
 
         devMode.dmFields |= DmPelsWidth | DmPelsHeight | DmDisplayFrequency;
         var result = ChangeDisplaySettingsExW(deviceName, ref devMode, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
+        LogModeResult(deviceName, result, 0);
         for (var retry = 0; result == DispChangeBadMode && retry < BadModeRetries; retry++)
         {
             // A just-attached TV can answer DISP_CHANGE_BADMODE while Windows is
@@ -498,9 +686,23 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             deviceName = TryResolveAttachedGdiDeviceName() ?? throw DisplayApplyException.ForMode(
                 DisplayApplyErrorCode.DisplayNotReady, mode, "TV display is no longer attached to the desktop.", result);
             result = ChangeDisplaySettingsExW(deviceName, ref devMode, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
+            LogModeResult(deviceName, result, retry + 1);
         }
 
         return ClassifyModeChange(result, deviceName, mode, advertised);
+    }
+
+    /// <summary>Records the mode-change return code together with the mode Windows reports right after it.</summary>
+    private void LogModeResult(string deviceName, int result, int attempt)
+    {
+        if (!DiagnosticsEnabled) return;
+        var current = CreateDevMode();
+        var read = EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref current);
+        DisplayDiagnostics.Write("mode-result",
+            ("device", deviceName),
+            ("attempt", attempt),
+            ("result", result),
+            ("current", read ? $"{current.dmPelsWidth}x{current.dmPelsHeight}@{current.dmDisplayFrequency}" : null));
     }
 
     private static string ClassifyModeChange(int result, string deviceName, DisplayModeOption mode, bool advertised)
@@ -544,6 +746,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     private DisplayState WaitForTopology(DisplayMode mode, CancellationToken cancellationToken)
     {
         var deadline = Environment.TickCount64 + TopologyVerifyTimeoutMs;
+        var poll = 0;
         while (true)
         {
             // Keep revocation responsive while waiting: a revoked writer or a
@@ -551,11 +754,61 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             cancellationToken.ThrowIfCancellationRequested();
             EnsureMutationAllowed();
             var after = GetCurrent();
+            LogTopologyPoll(poll, after);
+            poll++;
             if (after.Mode == mode) return after;
             if (Environment.TickCount64 >= deadline)
                 throw new DisplayApplyException(DisplayApplyErrorCode.TopologyVerificationFailed, "Display verification failed.");
             Thread.Sleep(VerifyPollIntervalMs);
         }
+    }
+
+    /// <summary>
+    /// Records the observed topology and the active path count of the first
+    /// polls. The extra capture is read-only and ignored on failure so the
+    /// verification outcome never depends on diagnostics.
+    /// </summary>
+    private void LogTopologyPoll(int poll, DisplayState observed)
+    {
+        if (!DiagnosticsEnabled || poll >= DiagnosticsMaxPolls) return;
+        DisplayDiagnostics.Write("apply-verify",
+            ("mode", observed.Mode.ToString()),
+            ("poll", poll),
+            ("primaryActive", observed.PrimaryActive),
+            ("tvActive", observed.TvActive));
+        try
+        {
+            var active = Capture(ActivePaths);
+            DisplayDiagnostics.Write("verify-poll",
+                ("mode", observed.Mode.ToString()),
+                ("activePaths", Convert.FromBase64String(active.PathsBase64).Length / PathSize),
+                ("poll", poll));
+        }
+        catch (Exception ex)
+        {
+            DisplayDiagnostics.Write("verify-poll",
+                ("mode", observed.Mode.ToString()),
+                ("activePaths", null),
+                ("error", ex.GetType().Name),
+                ("poll", poll));
+        }
+    }
+
+    /// <summary>
+    /// Locates the TV path in an encoded proposal and returns its source/target
+    /// ids (DISPLAYCONFIG_PATH_INFO sourceInfo.id and targetInfo.id).
+    /// </summary>
+    private static (uint SourceId, uint TargetId)? FindTvPathIds(byte[] paths, Target tv)
+    {
+        for (var offset = 0; offset + PathSize <= paths.Length; offset += PathSize)
+        {
+            if (BitConverter.ToUInt32(paths, offset + 20) != tv.AdapterLow ||
+                BitConverter.ToInt32(paths, offset + 24) != tv.AdapterHigh ||
+                BitConverter.ToUInt32(paths, offset + 28) != tv.Id)
+                continue;
+            return (BitConverter.ToUInt32(paths, offset + 8), BitConverter.ToUInt32(paths, offset + 28));
+        }
+        return null;
     }
 
     /// <summary>
