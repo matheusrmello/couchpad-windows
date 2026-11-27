@@ -36,3 +36,23 @@ A visão de métodos (`ev_ca3c4c8c317c5f2222ea02e96e352f334d4b9b4922167f4e5200e7
 | Rescue lê/grava | A tabela de importações do executável rescue foi inspecionada (`ev_fe7768dc6136715c5106cf41736bca75cd83525892d136eb1332291e1e93cb07`). | Arquivos, formato e operações de leitura/gravação do rescue são desconhecidos. |
 
 Hipótese limitada: os nomes e declarações são compatíveis com consulta de monitores e captura CCD, mas não demonstram que uma execução específica faça essas operações. O desenho do CouchPad é independente dessas hipóteses.
+
+## Identificação da TV — tentativa de 2026-11-27 (bloqueada)
+
+Pergunta-alvo: como o ShiftPad 2.2.0 identifica a TV.
+
+Observado:
+
+- O instalador público `ShiftPad-Setup-2.2.0.exe` foi baixado da release v2.2.0, tem 69.705.045 bytes e SHA-256 `0acf2a319fba3d8bf8c148b0ea365fecc3600d9714dc2bb9379639a82282d476`, igual ao já registrado. Cópia em `analysis/shiftpad-2.2.0/`.
+- O data block do instalador declara `Inno Setup Setup Data (6.7.0)` com mensagens 6.5.0. O `innoextract` 1.9 (suporta até 6.0.5) e o snapshot 1.10-dev de 2025-01-07 (até 6.3.3) recusam o arquivo: loader revision 2, checksum do loader divergente e versão de dados indeterminada. Não foi possível listar nem extrair membros.
+- Não há ShiftPad instalado nesta máquina: nada em `%LOCALAPPDATA%\Programs`, `Program Files` ou registro de desinstalação. A DLL extraída na inspeção anterior (`ShiftPad.r2r.dll`) não está em disco, e `analysis/shiftpad-2.2.0/` estava vazia antes deste download.
+- A fonte pública clonada (commit `b86edd5`) é anterior a esta implementação: identifica display por índice (`TargetDisplayIndex`), sem CCD, EDID ou target path. Não serve como evidência do comportamento 2.2.0.
+- O pacote winget correspondente (PR microsoft/winget-pkgs#380222) aponta para o mesmo instalador; não há build portátil.
+
+Inferido, sem evidência nova:
+
+- Os nomes de método já registrados no binário 2.2.0 (`SaveCcdSnapshot`, `TryParsePathTarget`, `GetWmiMonitorData`, `GetDisplayConfigFriendlyNames`) são compatíveis com seleção por target path CCD, leitura WMI do monitor e nomes amigáveis. Precedência, uso de EDID e fallback continuam desconhecidos.
+
+Desconhecido: a regra efetiva de identificação, como antes.
+
+Bloqueio: obter o payload 2.2.0 exige o `ShiftPad.exe` instalado, a DLL extraída ou um extrator que entenda Inno 6.7. Executar o instalador está fora de escopo. Sem esse artefato, nenhuma pergunta do HANDOFF §16.7 pode ser respondida com evidência do binário.
