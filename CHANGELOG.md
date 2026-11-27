@@ -2,9 +2,13 @@
 
 ## 1.0.33 (candidato)
 
-- Corrige a ativação em hardware real: a verificação de topologia passa a aguardar a estabilização do driver (até 6 s) em vez de reverter a mudança por leitura prematura.
-- A verificação de resolução/Hz usa a mesma estabilização, com janela de 3 s.
-- 424 testes, build Debug/Release 0/0 e smoke.
+- Ativa a topologia pela primitiva do Windows (flags de topologia, equivalente ao Win+P), com fallback para a configuração fornecida apenas nos códigos 31, 50 e 87; outros códigos são falha real (D087).
+- A proposta fornecida, usada só no fallback, é derivada do snapshot ativo, preservando os mode records aceitos e reposicionando as sources; sem base com modos, mantém o comportamento anterior (D087).
+- No fallback de `InternalOnly`, a proposta mantém apenas o monitor interno; antes o arranjo podia cair em clone/extensão.
+- Mantém a verificação de topologia com estabilização (até 6 s) e a de resolução/Hz (até 3 s) da D086.
+- Adiciona DisplayDiagnostics em JSONL local (`%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log`), best-effort, sem PII e fora do fluxo; desligado quando os seams substituem as chamadas nativas (D087).
+- 457 testes (75 App + 382 Core), build Debug/Release 0/0 e smoke 1020×780 pt/en em 27/11/2026, conforme verificação do lead.
+- O instalador gerado em 25/11/2026 15:49 e instalado às 15:51 (App/rescue 1.0.33.0) foi construído antes dos últimos 11 arquivos e está superseded; a validação na TV exige instalador regerado.
 
 ## 1.0.32 (candidato)
 

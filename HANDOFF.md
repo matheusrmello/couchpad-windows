@@ -1,6 +1,37 @@
 # CouchPad Windows — Handoff e Bootstrap
 
-**1.0.33 (candidato, 25/11/2026):** verificação de topologia com estabilização (corrige falso negativo que revertia toda ativação). 424 testes, build 0/0, smoke. Validação na TV pendente.
+## Estado vigente — 27/11/2026
+
+**Versão:** `1.0.33` (candidato, 25/11/2026). A fonte de versão em
+`Directory.Build.props` aponta para 1.0.33.
+
+- **Relatado pelo lead em 27/11/2026 (não reexecutado nesta atualização):**
+  build Debug 0 avisos/0 erros, Release 0 avisos/0 erros, 457 testes aprovados
+  (75 App + 382 Core) e smoke 1020×780 pt/en. A árvore tem 11 arquivos não
+  commitados que somam 33 testes em relação aos 424 do build anterior: 8
+  modificados + `DisplayDiagnostics.cs`, `DisplayCallTestHelpers.cs` e
+  `DisplayTopologyApplyFallbackTests.cs`.
+- **Instalador 1.0.33:** existe em
+  `artifacts/installer-1.0.33/881a167c90494fb9bc969abce0c03216/output/CouchPad-Setup-1.0.33-win-x64.exe`
+  (80,4 MB, 25/11/2026 15:49, SHA-256
+  `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`), foi
+  instalado às 15:51 com App/rescue 1.0.33.0. Ele não contém os 11 arquivos
+  posteriores e está superseded; a validação na TV exige instalador regerado.
+- **Fora do escopo:** `analysis/shiftpad-2.2.0/ShiftPad-Setup-2.2.0.exe` está
+  vazio (0 byte), não é do projeto e não entra no commit.
+- **Conteúdo da 1.0.33 na árvore atual:** ativação por flags de topologia do
+  Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do
+  snapshot ativo com mode records, fallback de `InternalOnly` restrito ao
+  monitor interno, diagnóstico JSONL local e verificação com estabilização
+  (D086).
+- **Publicação:** nenhuma release 1.0.33. A última release pública é a
+  `v1.0.10` (pré-release, 13/11/2026), confirmada no GitHub.
+- **Desconhecido:** resultado da ativação real na TV e se o falso negativo de
+  topologia ainda ocorre com outra TV ou cabo.
+- **Não verificado nesta atualização:** não reexecutei build, testes ou smoke;
+  os números acima são o relato do lead.
+
+**1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 457 testes (75 App + 382 Core), build 0/0, smoke 1020×780 pt/en. Instalador de 25/11 instalado e superseded; regerar antes da validação na TV.
 
 **1.0.32 (candidato, 25/11/2026):** re-ancora a baseline de hardware quando o endpoint de áudio é re-resolvido, mantendo as permissões de escrita coerentes. 422 testes, build 0/0, smoke. Validação na TV pendente.
 
@@ -64,7 +95,8 @@
 
 **P7a aceita, 13/11/2026:** a11y/i18n revisados; contraste AA, foco visível, ordem de foco alinhada à ordem visual nos 3 breakpoints (UIAutomation), nomes acessíveis e live regions nos fluxos de autostart, launcher e recuperação assistida; bandeja com itens/tooltip localizados. Seis capturas oficiais em `docs/screenshots/` (pt/en × 3 larguras, simulação) na versão 0.6.0. Build 0 avisos/erros, **259 testes**, smoke OK. Narrator/NVDA manual e interação do menu nativo da bandeja com leitor de tela permanecem pendentes; HDR/notificações adiados; reconexão do watcher ainda carece de evidência independente. Detalhes em `docs/ui-a11y-checklist.md` e `docs/screenshots/README.md`.
 
-**Fila de validação:** `docs/validation-queue.md` — P7b aceita pelo usuário.
+**Fila de validação:** `docs/validation-queue.md` — próxima ação: regerar o
+instalador 1.0.33 e validar na TV; P7b segue aceita.
 
 **P6 em andamento, 12/11/2026:** rescue separado recebeu `--startup-recovery`, com locks da sessão/watchdog, validação do journal e restauração transacional. Testes em processo separado com backend falso cobrem `pending`, `active`, falha de áudio, concorrência e interrupção seguida de nova tentativa; produção sem journal não alterou hardware. Build 0/0, 223 testes e smoke. Ainda não há tarefa no logon nem validação real após crash/reinício; journals sem baseline completo de áudio são preservados. Ver `docs/p6-recovery-matrix.md`.
 
@@ -86,10 +118,11 @@
 > Não presuma nada que não esteja aqui; se algo estiver marcado como
 > "desconhecido", trate como desconhecido.
 
-- Versão do documento: 1.1
-- Data: 09/11/2026
+- Versão do documento: 1.3
+- Data: 27/11/2026
 - Diretório de trabalho: `C:\Users\Usuario\Documents\couchpad windows`
-- Estado do diretório: **P0 concluído**; repositório git inicializado
+- Estado do projeto: **1.0.33 candidato**; P0–P7b concluídas; instalador de
+  25/11 instalado e superseded; regerar, validar na TV e publicar.
 - Documento canônico: `HANDOFF.md` (este arquivo). Histórico do planejamento:
   `C:\Users\Usuario\.opencode\plan\couchpad-windows-handoff.md`
 
@@ -768,6 +801,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
+| Pós-1.0.0 (1.0.21–1.0.33) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086) e ativação por flags com fallback (D087). 457 testes na árvore atual; instalador de 25/11 instalado e superseded; validação na TV e publicação pendentes. |
 
 ---
 

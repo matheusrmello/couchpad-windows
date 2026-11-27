@@ -420,6 +420,23 @@
 
 **Consequências.** A ativação deixa de falhar por latência do driver; o pior caso passa a ser de até 6 s antes de declarar falha. Nenhuma dependência nova.
 
+## D087 — Ativação por flags de topologia do Windows com fallback fornecido
+
+**Autor:** couchpad-lead.
+
+**Contexto.** A configuração fornecida (SDC_USE_SUPPLIED_DISPLAY_CONFIG) só substitui os caminhos informados: caminhos ativos que o plano não remove continuam ativos, e o arranjo montado a partir da enumeração pode ser recusado pelo driver. A 1.0.33 já tinha a estabilização da verificação (D086); a árvore evoluiu para aplicar a topologia pela primitiva do Win+P, em que o Windows monta o arranjo.
+
+**Decisão.**
+1. A ativação valida e aplica primeiro o flag de topologia correspondente ao modo (SDC_TOPOLOGY_EXTERNAL/INTERNAL/EXTEND/CLONE).
+2. Só há fallback para a configuração fornecida quando o driver responde 31, 50 ou 87; qualquer outro código é falha real.
+3. A proposta fornecida é derivada do snapshot ativo, preservando os mode records aceitos e reposicionando as sources a partir da origem; sem base com modos, mantém o comportamento anterior. No fallback de `InternalOnly`, mantém apenas o monitor interno (antes o arranjo podia cair em clone/extensão).
+4. Restore continua no par fornecido (0x60/0xA0).
+5. DisplayDiagnostics grava JSONL local em %LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log, best-effort, sem PII e sem influenciar o fluxo; desligado quando os seams substituem as chamadas nativas.
+
+**Consequências.** Ativação passa a usar o mecanismo nativo, com o caminho anterior como fallback; o log local mostra qual caminho foi usado. Nenhuma dependência nova; fronteira de camadas preservada.
+
+**Evidência.** Build Debug/Release 0/0, 457 testes e smoke em 27/11/2026; validação na TV pendente.
+
 ## Formato de nova decisão
 
 ```md

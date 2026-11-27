@@ -1,12 +1,14 @@
 # Fila de validação sequencial
 
-- Data: 2026-11-18
+- Data: 2026-11-27
 - Regra: `AGENTS.md` — uma validação por vez, com evidência registrada antes
   da próxima; continuar automaticamente; pedir apenas ação física indispensável;
   parar em falha de rollback, tela preta ou watchdog que não restaura.
-- Estado atual: build Debug/Release 0 avisos/0 erros; **295 testes**; smoke OK;
-  candidato `1.0.20` instalado, sem HUD (chord e FPS removidos por D081);
-  publicação pendente.
+- Estado atual: candidato `1.0.33` (25/11/2026); 457 testes (75 App + 382
+  Core), build Debug/Release 0 avisos/0 erros e smoke 1020×780 pt/en relatados
+  pelo lead em 27/11/2026. O instalador de 25/11 existe e foi instalado, mas
+  está superseded; falta regerar, validar na TV e publicar. Última release
+  pública confirmada no GitHub: `v1.0.10` (pré-release, 13/11/2026).
 
 ## Status das fases
 
@@ -18,6 +20,7 @@
 | P6 rescue/tray/autostart | Aceita em 13/11/2026 | Logon, bandeja, recuperação assistida e autostart verificados |
 | P7a docs/a11y/screenshots | **Aceita em 13/11/2026** | A11y, i18n, UIAutomation, screenshots e notas concluídos; Narrator/NVDA manual pendente |
 | P7b release | **Aceita** | Instalador em conta padrão, autostart, reinstalação, desinstalação e tag `v1.0.0` |
+| Candidatos 1.0.21–1.0.33 | **Em validação** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D087); 457 testes na árvore atual; instalador de 25/11 superseded; falta a TV real |
 
 ## Fila, em ordem
 
@@ -237,18 +240,73 @@
   chord.
 - **Pendente:** publicar.
 
+### 16. Automação na TV — candidato 1.0.33
+
+- **Dono:** OpenCode.
+- **Status:** implementado e documentado; o instalador de 25/11 foi instalado,
+  mas é anterior aos 11 arquivos atuais. A validação na TV ainda não ocorreu.
+  Esta é a próxima validação da fila.
+- **Por que agora:** a sequência 1.0.30–1.0.33 corrigiu falhas que só aparecem
+  em hardware — EDID em cache desatualizado, endpoint HDMI recriado com GUID
+  novo, leitura de topologia antes da estabilização do driver e arranjo
+  recusado pelo driver.
+- **Instalador existente:**
+  `artifacts/installer-1.0.33/881a167c.../output/CouchPad-Setup-1.0.33-win-x64.exe`
+  com 80,4 MB, 25/11/2026 15:49, SHA-256
+  `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`;
+  instalado às 15:51 com App/rescue 1.0.33.0. Está **superseded**: não contém
+  os 11 arquivos posteriores e não serve para validar D087.
+- **Escopo atual:** 11 arquivos — 8 modificados + `DisplayDiagnostics.cs`,
+  `DisplayCallTestHelpers.cs` e `DisplayTopologyApplyFallbackTests.cs`.
+- **Pré-condição:** regerar o instalador a partir da árvore atual e registrar
+  versão do App e do rescue, SHA-256 do novo instalador e se o journal estava
+  ausente.
+- **Sequência, uma etapa por vez:**
+  1. **Ativar com o controle físico** usando um perfil com resolução/Hz/escala
+     definidos. Esperado: topologia aplicada pelo flag do Windows (equivalente
+     ao Win+P), fallback fornecido só em 31/50/87, sem rollback espúrio; no
+     fallback de `InternalOnly`, manter só o monitor interno (sem
+     clone/extensão); modo e escala do perfil aplicados; áudio na TV; journal
+     `active`; e `display-diagnostics.log` mostrando o caminho usado. Evidência:
+     imagem na TV, card de automação, `session.json`,
+     `%LOCALAPPDATA%\CouchPad\logs\display-diagnostics.log` e log.
+  2. **Desconectar o controle.** Esperado: retorno ao monitor interno e ao
+     áudio anterior, journal limpo. Evidência: imagem no monitor, áudio
+     restaurado e ausência de `session.json`.
+  3. **Reconectar a TV** para forçar um GUID novo de áudio, abrir o App e
+     conferir permissões de escrita. Esperado: IDs/nomes re-ancorados sem
+     revogar as permissões nem deixar o toggle travado (1.0.31/1.0.32).
+     Evidência: card de configuração, settings e log.
+  4. **Forçar uma falha de modo** (por exemplo, modo listado que a TV recusa).
+     Esperado: mensagem localizada e acionável, sem texto técnico em inglês, e
+     rollback para o baseline (1.0.30/D084).
+  5. **Testar perfil sem escala de DPI.** Esperado: a automação segue com
+     display e áudio, sem bloquear por causa da escala (1.0.26).
+  6. **Publicar** o instalador 1.0.33 regerado, com tag, SHA-256 e release
+     notes.
+- **Critério de parada:** rollback falhou, tela preta, watchdog não restaurou
+  ou journal ficou `active` sem explicação. Parar, preservar log e journal e
+  não iniciar a etapa seguinte.
+- **Desconhecido:** se o falso negativo de topologia ainda ocorre com outra TV
+  ou cabo; o tempo real de estabilização do driver nesta máquina; o
+  comportamento do fallback 31/50/87 no driver real; e o comportamento do 4K60
+  quando a TV recusa o modo apesar de listá-lo.
+
 ## Próxima ação
 
-O instalador e o SHA-256 da `1.0.10` estão publicados na [release v1.0.10](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.10).
-A `1.0.20` está instalada e com a publicação pendente. Ela remove o HUD de
-monitoramento (overlay, modal, card, chord e FPS via RTSS) conforme D081, e o
-shell volta a 8 cards. O foco de validação passa a ser a automação:
+Regerar o instalador **1.0.33** a partir da árvore atual e validar na TV,
+seguindo o item 16. O gate documentado é build Debug/Release 0/0, **457 testes**
+(75 App + 382 Core) e smoke 1020×780 pt/en; o gate foi relatado pelo lead e não
+foi reexecutado nesta atualização de documentação.
 
-- ativação e restauração de display e áudio com o controle físico;
-- journal: `pending` antes do apply, `active` depois, e limpeza ao restaurar;
-- rescue no logon e recuperação assistida quando o journal fica `active`.
-
-O gate atual é build Debug/Release 0/0, **295 testes** e smoke OK. Falta
-publicar o instalador 1.0.20 (gh ausente; usar a UI web). A reconexão do watcher
-durante a contagem continua sem evidência independente; HDR e notificações
-nativas seguem adiados.
+- O instalador de 25/11/2026 existe e foi instalado, mas está **superseded**:
+  foi construído antes dos 11 arquivos que somam 33 testes e não contém a
+  ativação por flags (D087) nem o fallback de `InternalOnly` restrito ao
+  monitor interno. Não use esse instalador para a validação na TV.
+- Não há release 1.0.33 publicada. A última release pública é a
+  [v1.0.10](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.10)
+  (pré-release, 13/11/2026).
+- Após a validação: registrar SHA-256 do instalador regerado, tag e notas, e
+  atualizar README, capturas oficiais (hoje 1.0.24) e este arquivo.
+- Continuam fora desta fila: reconexão do watcher com evidência independente,
+  HDR e notificações nativas.
