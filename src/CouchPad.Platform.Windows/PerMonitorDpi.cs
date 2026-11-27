@@ -33,28 +33,46 @@ public static class PerMonitorDpi
     private const string WindowMetricsSetting = "WindowMetrics";
 
     /// <summary>
-    /// Returns the first <c>PerMonitorSettings</c> subkey that starts with
-    /// <paramref name="prefix"/> (the EDID identity), or <see langword="null"/>
-    /// when Windows has never stored a DPI profile for the monitor.
+    /// Returns the unique <c>PerMonitorSettings</c> subkey that starts with
+    /// <paramref name="prefix"/> followed by <c>_</c> (the EDID identity), or
+    /// <see langword="null"/> when Windows has never stored a DPI profile for
+    /// the monitor or more than one key matches.
     /// </summary>
-    public static string? FindKey(string prefix)
+    public static string? FindKey(string prefix) => FindKey(prefix, out _);
+
+    /// <summary>
+    /// Unique matching subkey; <paramref name="ambiguous"/> is true when more
+    /// than one key matches, so the caller never writes to another monitor's
+    /// profile.
+    /// </summary>
+    public static string? FindKey(string prefix, out bool ambiguous)
     {
+        ambiguous = false;
         if (string.IsNullOrWhiteSpace(prefix) || !OperatingSystem.IsWindows())
             return null;
 
+        var wanted = prefix + "_";
         try
         {
             using var settings = Registry.CurrentUser.OpenSubKey(SettingsPath, writable: false);
             if (settings is null)
                 return null;
 
+            string? found = null;
             foreach (var name in settings.GetSubKeyNames())
             {
-                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    return name;
+                if (!name.StartsWith(wanted, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (found is not null)
+                {
+                    ambiguous = true;
+                    return null;
+                }
+                found = name;
             }
 
-            return null;
+            return found;
         }
         catch
         {

@@ -10,7 +10,16 @@ public sealed class EdidIdentityTests
     [Fact]
     public void Dpi_prefix_uses_manufacturer_product_and_serial_descriptor()
     {
-        var edid = CreateEdid(serial: "16780800", monitorName: "SAMSUNG");
+        // The serial descriptor wins over the serial-number field.
+        var edid = CreateEdid(serial: "16780800", monitorName: "SAMSUNG", serialNumber: 0xDEADBEEF);
+
+        Assert.Equal("SAM716716780800", EdidIdentity.BuildDpiPrefix(edid));
+    }
+
+    [Fact]
+    public void Dpi_prefix_uses_the_serial_number_field_when_the_descriptor_is_absent()
+    {
+        var edid = CreateEdid(serial: null, monitorName: "SAMSUNG", serialNumber: 0x01000E00);
 
         Assert.Equal("SAM716716780800", EdidIdentity.BuildDpiPrefix(edid));
     }
@@ -19,6 +28,22 @@ public sealed class EdidIdentityTests
     public void Dpi_prefix_falls_back_to_monitor_name_without_serial()
     {
         var edid = CreateEdid(serial: null, monitorName: "SAMSUNG");
+
+        Assert.Equal("SAM7167SAMSUNG", EdidIdentity.BuildDpiPrefix(edid));
+    }
+
+    [Fact]
+    public void Dpi_prefix_falls_back_to_monitor_name_with_a_zero_serial_number()
+    {
+        var edid = CreateEdid(serial: null, monitorName: "SAMSUNG", serialNumber: 0);
+
+        Assert.Equal("SAM7167SAMSUNG", EdidIdentity.BuildDpiPrefix(edid));
+    }
+
+    [Fact]
+    public void Dpi_prefix_ignores_the_not_specified_serial_number()
+    {
+        var edid = CreateEdid(serial: null, monitorName: "SAMSUNG", serialNumber: uint.MaxValue);
 
         Assert.Equal("SAM7167SAMSUNG", EdidIdentity.BuildDpiPrefix(edid));
     }
@@ -50,7 +75,7 @@ public sealed class EdidIdentityTests
         Assert.Equal("SAMSUNG", EdidIdentity.ReadMonitorName(edid));
     }
 
-    private static byte[] CreateEdid(string? serial, string? monitorName)
+    private static byte[] CreateEdid(string? serial, string? monitorName, uint? serialNumber = null)
     {
         var edid = new byte[128];
         EdidHeader.CopyTo(edid, 0);
@@ -61,6 +86,8 @@ public sealed class EdidIdentityTests
         edid[9] = 0x2D;
         edid[10] = 0x67;
         edid[11] = 0x71;
+        if (serialNumber is { } number)
+            BitConverter.GetBytes(number).CopyTo(edid, 12);
 
         var slot = 0;
         if (serial is not null)

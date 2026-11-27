@@ -355,19 +355,39 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             var scalePercent = normalized.ScalePercent;
             string? dpiKey = null;
             int? previousDpi = null;
-            if (scalePercent is not null)
+            if (scalePercent is null)
             {
+                if (DiagnosticsEnabled)
+                    DisplayDiagnostics.Write("scale-skip", ("mode", mode.ToString()), ("reason", "no-scale-requested"));
+            }
+            else
+            {
+                byte[]? edid = null;
+                string? prefix = null;
+                var ambiguous = false;
                 try
                 {
-                    var edid = _edidOverride?.Invoke(_options.DevicePath) ?? EdidReader.ReadForDevice(_options);
-                    var prefix = EdidIdentity.BuildDpiPrefix(edid);
-                    dpiKey = prefix is null ? null : PerMonitorDpi.FindKey(prefix);
+                    edid = _edidOverride?.Invoke(_options.DevicePath) ?? EdidReader.ReadForDevice(_options);
+                    prefix = edid is null ? null : EdidIdentity.BuildDpiPrefix(edid);
+                    dpiKey = prefix is null ? null : PerMonitorDpi.FindKey(prefix, out ambiguous);
                     previousDpi = dpiKey is null ? null : PerMonitorDpi.ReadDpiValue(dpiKey);
                 }
                 catch
                 {
                     dpiKey = null;
                     previousDpi = null;
+                }
+                if (dpiKey is null && DiagnosticsEnabled)
+                {
+                    DisplayDiagnostics.Write("scale-skip",
+                        ("mode", mode.ToString()),
+                        ("reason", edid is null
+                            ? "edid-unavailable"
+                            : prefix is null
+                                ? "identity-incomplete"
+                                : ambiguous
+                                    ? "dpi-key-ambiguous"
+                                    : "dpi-key-missing"));
                 }
             }
 
@@ -382,8 +402,18 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     ApplyTopology(mode, proposal, useSuppliedTopology);
                     EnsureMutationAllowed();
                     if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised);
-                    if (scalePercent is { } scale && dpiKey is not null && !PerMonitorDpi.Apply(dpiKey, scale))
-                        throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "Failed to apply the TV display scale.");
+                    if (scalePercent is { } scale && dpiKey is not null)
+                    {
+                        var scaleApplied = PerMonitorDpi.Apply(dpiKey, scale);
+                        if (DiagnosticsEnabled)
+                            DisplayDiagnostics.Write("scale-apply",
+                                ("mode", mode.ToString()),
+                                ("percent", scale),
+                                ("previousDpiValue", previousDpi),
+                                ("result", scaleApplied));
+                        if (!scaleApplied)
+                            throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "Failed to apply the TV display scale.");
+                    }
                 },
                 () =>
                 {

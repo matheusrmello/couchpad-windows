@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
 
 namespace CouchPad.Platform.Windows;
@@ -20,6 +21,7 @@ public static class EdidIdentity
     private const int MonitorNameTag = 0xFC;
     private const int ManufacturerOffset = 8;
     private const int ProductOffset = 10;
+    private const int SerialNumberOffset = 12;
     private const int ProductHexDigits = 4;
 
     private static readonly byte[] Header = [0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00];
@@ -39,8 +41,10 @@ public static class EdidIdentity
     /// <summary>
     /// Builds the uppercase <c>MFG PRODUCT SERIAL</c> prefix used by Windows to
     /// name the <c>PerMonitorSettings</c> subkey (for example
-    /// <c>SAM716716780800</c>). Falls back to the monitor name when the serial
-    /// is absent; returns <see langword="null"/> when the identity is incomplete.
+    /// <c>SAM716716780800</c>). The serial text comes from the serial descriptor,
+    /// then from the EDID serial-number field in decimal — Windows uses that
+    /// number when the descriptor is absent — and finally from the monitor name.
+    /// Returns <see langword="null"/> when the identity is incomplete.
     /// </summary>
     public static string? BuildDpiPrefix(ReadOnlySpan<byte> edid)
     {
@@ -51,12 +55,26 @@ public static class EdidIdentity
         if (manufacturer is null)
             return null;
 
-        var serial = ReadSerialString(edid) ?? ReadMonitorName(edid);
+        var serial = ReadSerialString(edid) ?? ReadSerialNumber(edid) ?? ReadMonitorName(edid);
         if (string.IsNullOrEmpty(serial))
             return null;
 
         var product = BinaryPrimitives.ReadUInt16LittleEndian(edid.Slice(ProductOffset, 2));
         return string.Concat(manufacturer, product.ToString($"X{ProductHexDigits}"), serial).ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Returns the EDID serial-number field in decimal, the text Windows appends
+    /// when there is no serial descriptor. Zero and the "not specified" value
+    /// (0xFFFFFFFF) mean the field is absent.
+    /// </summary>
+    private static string? ReadSerialNumber(ReadOnlySpan<byte> edid)
+    {
+        if (edid.Length < SerialNumberOffset + 4)
+            return null;
+
+        var value = BinaryPrimitives.ReadUInt32LittleEndian(edid.Slice(SerialNumberOffset, 4));
+        return value is 0 or uint.MaxValue ? null : value.ToString(CultureInfo.InvariantCulture);
     }
 
     private static string? ReadManufacturer(ReadOnlySpan<byte> edid)
