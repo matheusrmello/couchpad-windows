@@ -58,8 +58,12 @@ Caminhos:
 
 - O `ShiftPad.exe` tem 263 MB e excede o snapshot de 128 MiB do REA.
 - Erro observado: `resource_constraint` / `max_snapshot_bytes: 134217728`.
-- Extrair o assembly gerenciado (`ShiftPad.r2r.dll`) e o `.deps.json` com um
-  parser local do índice embutido, **sem executar**.
+- **Instalador (atualizado 2026-11-27):** o setup é Inno 6.7.0; o `innoextract`
+  1.13.0 (build Windows de crazy-max) lê e extrai sem executar
+  (`--info`, `--list`, `-e -d <dir>`). Binário em `analysis/tools/`.
+- **Assembly:** `ShiftPad.dll` fica no bundle em `offset 48074752`, 397.312 B;
+  copiar o intervalo de bytes basta (SHA-256 `27436e5e…0783ff1`). O
+  `ShiftPad.r2r.dll` (133 MB) não é necessário para ler o CIL.
 - Salvar em `analysis/shiftpad-2.2.0/` e registrar hashes.
 - O rescue é NativeAOT: `inspect-managed-artifact` retorna
   “no CLI data directory”.

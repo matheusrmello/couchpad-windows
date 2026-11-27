@@ -55,4 +55,12 @@ Inferido, sem evidência nova:
 
 Desconhecido: a regra efetiva de identificação, como antes.
 
-Bloqueio: obter o payload 2.2.0 exige o `ShiftPad.exe` instalado, a DLL extraída ou um extrator que entenda Inno 6.7. Executar o instalador está fora de escopo. Sem esse artefato, nenhuma pergunta do HANDOFF §16.7 pode ser respondida com evidência do binário.
+Bloqueio anterior: obter o payload 2.2.0 exigia o `ShiftPad.exe` instalado, a DLL extraída ou um extrator que entendesse Inno 6.7. Executar o instalador está fora de escopo.
+
+## Identificação da TV — respondida em 2026-11-27
+
+O bloqueio caiu: o `innoextract` 1.13.0 lê Inno 6.7.0. O payload foi extraído do instalador público, o `ShiftPad.exe` confere com o SHA-256 esperado (`bf679516…390cd032`) e o assembly `ShiftPad.dll` (397.312 B, SHA-256 `27436e5e…0783ff1`, MVID `2b9ae673-62d2-439f-95ce-74d270de95b9`) foi inspecionado com o REA.
+
+Resposta curta: o ShiftPad não detecta a TV. Ele guarda o `MonitorId` do monitor escolhido pelo usuário (`AppSettings.TargetDisplayId`), usa esse identificador só no modo "só a tela alvo" para pré-checar e confirmar o resultado, e troca de topologia por `DisplaySwitch.exe` (`/extend`, `/clone`, `/internal`, `/external`) ou `SetDisplayConfig` com `SDC_TOPOLOGY_*`.
+
+Evidência, inferências e lacunas: `docs/rea-tv-identification.md`. Artefatos locais: `analysis/shiftpad-2.2.0/payload/app/` e `analysis/shiftpad-2.2.0/extracted/`.
