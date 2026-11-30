@@ -11,9 +11,11 @@
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
   o limite; instabilidade em 4K60 é limitação do cabo, não do app.
 - 486 testes (78 App + 408 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
-- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
-  do artefato. **Não instalado**; validação de campo e review pendentes; tag,
-  release e publicação paradas.
+- Instalador gerado de worktree limpo no commit `fe15970`, com product version
+  `1.0.36+fe15970`: 84.353.584 bytes, SHA-256
+  `11A17D9689ED56CA545E2D806DED2C909F4A1E51C60470F6138F895435CD242C`.
+  **Não instalado e retido** até o checklist do 1.0.35 e o review; tag, release
+  e publicação paradas.
 
 ## 1.0.35 (candidato)
 
