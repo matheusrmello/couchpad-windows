@@ -22,8 +22,10 @@
 - Instalador gerado de worktree limpo no commit `3cbe6d4`, com product version
   `1.0.35+3cbe6d4`: 84.353.956 bytes, SHA-256
   `409D042C9B5A062469B4DBB91D355F089D8494BBD85CC345D1D49FACC2156B0D`.
-  **Instalado apenas para a revalidação de campo**; tag, release e publicação
-  paradas até o parecer do review e a aprovação do usuário.
+  **Instalado apenas para a revalidação de campo**; publicado como pré-release
+  em 30/11/2026 em
+  [CouchPad 1.0.35](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.35).
+  Não promovido a estável.
 
 ## 1.0.34 (candidato)
 
