@@ -536,7 +536,7 @@
 
 **Limitação.** Perfis antigos não são migrados nem regravados; a resolução removida permanece no arquivo e é normalizada em memória a cada carga.
 
-**Evidência.** Implementação em `3ecb844`; 1.0.38 no commit `90ffb7e` com 504 testes (81 App + 423 Core), build Debug/Release 0/0, smoke 1020x780 pt/en e filtro de escala 4/4; instalador 1.0.38 de 84.352.473 bytes, SHA-256 `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`. Em validação de campo; não publicada.
+**Evidência.** Implementação em `3ecb844`; 1.0.38 no commit `90ffb7e` com 504 testes (81 App + 423 Core), build Debug/Release 0/0, smoke 1020x780 pt/en e filtro de escala 4/4; instalador 1.0.38 de 84.352.473 bytes, SHA-256 `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`. Em campo (30/11/2026): dropdown exato com Automático, 3840×2160 e 1920×1080; 1080p 100–200 e 4K 100–300; 1080p/100 = 96 dpi e 4K/225 = 216 dpi; 2560x1080 abriu em Automático sem apply e sem regravar; 2560x1440/225 abriu em Automático com 225 preservada e caiu no 4K60, sem exercitar o clamp 200; a TV não anunciou 120 Hz em 1080p. `field_validation=passed`; settings preservado e restaurado do backup `A64796C4…`. Status: validada em campo, retida aguardando decisão de publicação; não publicada.
 
 ## Formato de nova decisão
 

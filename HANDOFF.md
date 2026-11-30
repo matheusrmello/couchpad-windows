@@ -2,8 +2,9 @@
 
 ## Estado vigente — 30/11/2026
 
-**Versão:** `1.0.38` (em validação de campo, 30/11/2026). A fonte de versão em
-`Directory.Build.props` aponta para 1.0.38.
+**Versão:** `1.0.38` (validada em campo, retida aguardando decisão de
+publicação, 30/11/2026). A fonte de versão em `Directory.Build.props` aponta
+para 1.0.38.
 
 - **Referências de release:** 1.0.35 publicado em `3cbe6d4`, tag `v1.0.35` em
   `ebf12c7`; 1.0.36 validada em campo e retida; 1.0.37 publicado, tag `v1.0.37`
@@ -43,18 +44,21 @@
   campo e fica coberto por testes/review.
 - **Filtro de resolução (1.0.38, D091):** o seletor da TV oferece apenas Full HD
   (1920x1080) e 4K (3840x2160), além de Automático; 1280x720, 2560x1440,
-  2560x1080, 1920x1200 e outras saem do dropdown. Perfis antigos com resolução
-  removida normalizam para Automático na carga e não são regravados; o refresh é
-  descartado junto e a escala é preservada. A regra vale para settings e perfis.
-- **Instalador 1.0.38 (gerado, retido):**
+  2560x1080, 1920x1200 e outras saem do dropdown. Em campo, o dropdown mostrou
+  exatamente as três entradas; 1080p ficou em 100–200 e 4K em 100–300, com
+  1080p/100 = 96 dpi e 4K/225 = 216 dpi. Perfis antigos normalizam para
+  Automático na carga: 2560x1080 abriu em Automático sem apply e sem regravar;
+  2560x1440/225 abriu em Automático com 225 preservada e caiu no 4K60, sem
+  exercitar o clamp 200. A TV não anunciou 120 Hz em 1080p nesta rodada.
+- **Instalador 1.0.38 (instalado e validado em campo):**
   `artifacts/installer-1.0.38/4cc96dde4b354fa1bda7af1c82d51a3d/output/CouchPad-Setup-1.0.38-win-x64.exe`
   (84.352.473 bytes, SHA-256
   `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`), gerado
   de worktree limpo no commit `90ffb7e`, product version `1.0.38+90ffb7e`.
-  **Não publicado:** review e validação de campo pendentes.
-- **Instalação registrada:** `1.0.37+dfaac86` (App/rescue `1.0.37.0`), instalado
-  e publicado como pré-release; 1.0.36 segue retida. O 1.0.38 foi gerado, mas o
-  registro de instalação ainda indica `installed=no`.
+  `field_validation=passed`; settings preservado (`A49299E4…`) e restaurado do
+  backup `A64796C4…` ao final. **Retido, não publicado.**
+- **Instalação registrada:** `1.0.38+90ffb7e` (App/rescue `1.0.38.0`), instalado
+  em 30/11/2026; 1.0.37 segue publicado e 1.0.36 segue retida.
 - **Superseded:** `1.0.34+7867687` (84.345.120 bytes, SHA-256 `787DFF...6ABD`),
   `1.0.33+e948c12` (84.371.226 bytes, SHA-256 `25326DED...D573`), instalador de
   `9c68bf8` (84.340.703 bytes, SHA-256 `BF189F18...6F8DBD`), build de 17:03
@@ -69,18 +73,17 @@
   (D090) e restrição de resolução a Full HD/4K (D091).
 - **Publicação:** 1.0.37 publicado como **pré-release**:
   [release v1.0.37](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.37).
-  1.0.35 segue publicado e 1.0.36 segue retida; a 1.0.38 está em **validação de
-  campo** e **não foi publicada**.
-- **Pendência:** review e validação de campo da 1.0.38. O filtro de resolução
-  mantém 4K/225% (216 dpi) e 1080p/100% (96 dpi) nos testes; `TvOnly` no logon e
-  `SDC_SAVE` 87 continuam como limitações da 1.0.35. Se o driver recusar 225, o
-  fallback clampa em 200% e registra `scale-clamped`.
+  1.0.35 segue publicado e 1.0.36 segue retida; a 1.0.38 está **validada em
+  campo e retida aguardando decisão de publicação**, sem tag.
+- **Pendência:** decisão de publicação e review da 1.0.38. O filtro foi validado
+  em campo; o clamp 200 de 225/250/300 não foi exercitado porque o Automático caiu
+  no 4K60. `TvOnly` no logon e `SDC_SAVE` 87 continuam como limitações da 1.0.35.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 504 testes nas duas
   configurações (81 App + 423 Core), smoke exit 0 e filtro de escala 4/4 em
-  30/11/2026 no commit `90ffb7e`; instalador 1.0.38 gerado e retido; review e
-  campo pendentes.
+  30/11/2026 no commit `90ffb7e`; instalador 1.0.38 instalado e validado em
+  campo, com 1080p/100 = 96 dpi e 4K/225 = 216 dpi; retido, não publicado.
 
-**1.0.38 (em validação de campo, 30/11/2026):** limita o seletor de resolução da TV a Full HD (1920x1080) e 4K (3840x2160), além de Automático (D091); resoluções removidas (720p, 1440p, 2560x1080, 1920x1200) saem do dropdown. Perfis antigos normalizam para Automático na carga e não são regravados; refresh é descartado junto e escala preservada; a regra vale para settings e perfis. 504 testes (81 App + 423 Core) em Debug/Release, build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador gerado (84.352.473 bytes, SHA-256 `4AC4...60EE`), não publicado; review e campo pendentes.
+**1.0.38 (validada em campo, retida aguardando decisão, 30/11/2026):** limita o seletor de resolução da TV a Full HD (1920x1080) e 4K (3840x2160), além de Automático (D091); resoluções removidas (720p, 1440p, 2560x1080, 1920x1200) saem do dropdown. Em campo, o dropdown mostrou exatamente as três entradas; 1080p 100–200 e 4K 100–300, com 1080p/100 = 96 dpi e 4K/225 = 216 dpi. Perfis antigos: 2560x1080 abriu em Automático sem apply e sem regravar; 2560x1440/225 abriu em Automático com 225 preservada e caiu no 4K60, sem exercitar o clamp 200. A TV não anunciou 120 Hz em 1080p. 504 testes (81 App + 423 Core) em Debug/Release, build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador gerado (84.352.473 bytes, SHA-256 `4AC4...60EE`), instalado e validado em campo; settings restaurado do backup `A64796C4…`; retido, não publicado.
 
 **1.0.37 (validada em campo e publicada como pré-release, 30/11/2026):** corrige o follow-up #3 — leitura -3 com `cur` inválido vira desconhecida, a escrita -4 é tentada e confirmada pelo device-info ou GDI; sem confirmação independente, registra `scale-unverified` e não assume o alvo. Campo: 4K/225% = 216 dpi e 1080p/100% = 96 dpi; 1920x1200+225% registrou effective=200 e scale-clamped, com GDI 192 dpi (200%), sem o falso “200 com 100”; rollback 8K devolveu o baseline AOC/TV. A leitura -3 foi válida nesta rodada; o caminho inválido ficou coberto por testes/review. 493 testes (78 App + 415 Core) em Debug/Release, build 0/0 e smoke no commit `dfaac86`; instalador gerado (84.356.007 bytes, SHA-256 `32C4...EADA`), instalado e validado em campo; settings restaurado do backup `AA8725FA…`; publicado como pré-release em 30/11/2026.
 
@@ -860,7 +863,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.38) | OpenCode | **em validação de campo** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090), correção do follow-up #3 (1.0.37) e restrição de resolução Full HD/4K (D091/1.0.38). 504 testes no 1.0.38 (81 App + 423 Core), build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador 1.0.38 gerado (84.352.473 bytes, SHA-256 `4AC4...60EE`) e não publicado; 1.0.37 segue publicado como pré-release; 1.0.36 segue retida; review e campo da 1.0.38 pendentes. |
+| Pós-1.0.0 (1.0.21–1.0.38) | OpenCode | **validada em campo, retida aguardando decisão** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090), correção do follow-up #3 (1.0.37) e restrição de resolução Full HD/4K (D091/1.0.38). 504 testes no 1.0.38 (81 App + 423 Core), build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador 1.0.38 (84.352.473 bytes, SHA-256 `4AC4...60EE`) instalado e validado em campo, com 1080p/100 = 96 dpi e 4K/225 = 216 dpi; settings restaurado do backup `A64796C4…`; retido, não publicado; 1.0.37 segue publicado como pré-release; 1.0.36 segue retida; review e decisão de publicação pendentes. |
 
 ---
 
