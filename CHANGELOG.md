@@ -15,8 +15,10 @@
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora; o cabo atual é
   o limite.
 - 493 testes (78 App + 415 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
-- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
-  do artefato. **Não instalado, não publicado; review e campo pendentes.**
+- Instalador gerado de worktree limpo no commit `dfaac86`, com product version
+  `1.0.37+dfaac86`: 84.356.007 bytes, SHA-256
+  `32C46DD7657368C24E67545BE9223D1904E0AFFEE95EC1842429CF1036CFEADA`.
+  **Não instalado, não publicado; review e campo pendentes.**
 
 ## 1.0.36 (validada em campo, retida para correção do #3)
 

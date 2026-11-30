@@ -11,10 +11,10 @@
   D089 e D090. O 1.0.35 publicado não é reescrito.
 - **Gate atual, 1.0.37:** 493 testes aprovados (78 App + 415 Core) em Debug e
   Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros, smoke
-  1020x780 pt/en com exit 0; reexecutado pelo release em 30/11/2026, com o app
-  fechado e journal ausente. Filtro específico de escala passou 4/4 (4K/225 e
-  1080p/100). Gates anteriores: 486 em `fe15970`, 475 em `3cbe6d4`, 471 em
-  `7867687`, 463 em `e948c12`, 462, 460 e 457.
+  1020x780 pt/en com exit 0 no commit `dfaac86`; reexecutado pelo release em
+  30/11/2026, com o app fechado e journal ausente. Filtro específico de escala
+  passou 4/4 (4K/225 e 1080p/100). Gates anteriores: 486 em `fe15970`, 475 em
+  `3cbe6d4`, 471 em `7867687`, 463 em `e948c12`, 462, 460 e 457.
 - **M1 fechado:** caso negativo da theory do gate de rescue com `Committed` e
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
@@ -40,8 +40,12 @@
   desconhecida; a escrita -4 é tentada e confirmada pelo device-info ou pelo
   GDI. Sem confirmação independente, registra `scale-unverified` e não assume o
   alvo, em vez de reportar `effective=200` falso contra 100 medido.
-- **Instalador 1.0.37:** será gerado de worktree limpo no commit de release e
-  **não será instalado**; review e campo pendentes.
+- **Instalador 1.0.37 (gerado, retido):**
+  `artifacts/installer-1.0.37/bfbf7fa5b6894a3ab47a3925270a1215/output/CouchPad-Setup-1.0.37-win-x64.exe`
+  (84.356.007 bytes, SHA-256
+  `32C46DD7657368C24E67545BE9223D1904E0AFFEE95EC1842429CF1036CFEADA`), gerado
+  de worktree limpo no commit `dfaac86`, product version `1.0.37+dfaac86`.
+  **Não instalar, publicar ou liberar para o hardware** até review e campo.
 - **Instalação registrada:** `1.0.36+fe15970` (App/rescue `1.0.36.0`), instalado
   em 30/11/2026; campo aprovado com 4K/225% = 216 dpi. O 1.0.36 segue retido e o
   1.0.35 segue publicado como pré-release.
@@ -67,9 +71,10 @@
   Se o driver recusar 225, o fallback clampa em 200% e registra `scale-clamped`.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 493 testes nas duas
   configurações (78 App + 415 Core), smoke exit 0 e filtro de escala 4/4 em
-  30/11/2026; instalador 1.0.37 gerado e não instalado; review e campo pendentes.
+  30/11/2026 no commit `dfaac86`; instalador 1.0.37 gerado e retido; review e
+  campo pendentes.
 
-**1.0.37 (candidato, 30/11/2026):** corrige o follow-up #3 — leitura -3 com `cur` inválido vira desconhecida, a escrita -4 é tentada e confirmada pelo device-info ou GDI; sem confirmação independente, registra `scale-unverified` e não assume o alvo. Mantém 4K/225% (216 dpi), dropdown 4K 100–300, 1080p 100–200, fallback `via=registry` e 4K60 como teto. 493 testes (78 App + 415 Core) em Debug/Release, build 0/0 e smoke; instalador pendente neste estado; não publicado.
+**1.0.37 (candidato, 30/11/2026):** corrige o follow-up #3 — leitura -3 com `cur` inválido vira desconhecida, a escrita -4 é tentada e confirmada pelo device-info ou GDI; sem confirmação independente, registra `scale-unverified` e não assume o alvo. Mantém 4K/225% (216 dpi), dropdown 4K 100–300, 1080p 100–200, fallback `via=registry` e 4K60 como teto. 493 testes (78 App + 415 Core) em Debug/Release, build 0/0 e smoke no commit `dfaac86`; instalador gerado (84.356.007 bytes, SHA-256 `32C4...EADA`) e retido; não publicado.
 
 **1.0.36 (validada em campo, retida para correção do #3, 30/11/2026):** escalas por resolução (D090) — 4K oferece 100, 125, 150, 175, 200, 225, 250 e 300%; 1080p e Automático ficam em 100–200; 225 é o alvo do perfil 4K e foi medido em 216 dpi, com `effective=225` via device-info e sem clamp. O rollback com 7680x4320@60 falhou como esperado, usou `0x060/0x0A0`, devolveu o baseline AOC/TV idêntico e não escreveu escala no source do AOC. Mantém DisplayConfig -3/-4 com fallback `via=registry`; se o driver recusar, clampa 225/250/300 em 200% e registra `scale-clamped`. O restore deixa a TV na escala aplicada (225 no alvo), não em 200%. Ressalva: leitura -3 pode vir inválida (`cur=1234568`) e o `effective` pode divergir do GDI (200 no log contra 100 em 1920x1200), follow-up #3. 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke no commit `fe15970`; instalador gerado (84.353.584 bytes, SHA-256 `11A1...242C`), instalado e validado em campo; settings restaurado do backup `AA8725FA…`; retido, não publicado.
 
@@ -847,7 +852,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.37) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090) e correção do follow-up #3 (1.0.37). 493 testes no 1.0.37 (78 App + 415 Core), build 0/0, smoke e filtro de escala 4/4; instalador 1.0.37 pendente; 1.0.36 segue retida; 1.0.35 segue publicado como pré-release; review e campo pendentes. |
+| Pós-1.0.0 (1.0.21–1.0.37) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090) e correção do follow-up #3 (1.0.37). 493 testes no 1.0.37 (78 App + 415 Core), build 0/0, smoke e filtro de escala 4/4 no commit `dfaac86`; instalador 1.0.37 gerado (84.356.007 bytes, SHA-256 `32C4...EADA`) e retido; 1.0.36 segue retida; 1.0.35 segue publicado como pré-release; review e campo pendentes. |
 
 ---
 
