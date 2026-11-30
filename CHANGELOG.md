@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## 1.0.35 (candidato)
+
+- Aplica a escala do perfil pelo caminho usado pelo app Configurações:
+  `DisplayConfigGetDeviceInfo` tipo -3 para leitura e
+  `DisplayConfigSetDeviceInfo` tipo -4 para escrita, com passo relativo à escala
+  recomendada do monitor. Esse caminho não é documentado pela Microsoft; quando
+  o driver não responde, o fallback anterior por registro é usado
+  (`via=registry`).
+- Registra `scale-apply` com `via`, percentual, efetivo e índice; quando o alvo
+  não fecha, registra `scale-clamped` e mantém a escala que o Windows aplicou. O
+  rollback restaura o passo anterior do source.
+- A meta de campo é 100% em 1080p e 200% em 4K; **não há promessa publicada de
+  96/192 dpi até a comprovação em campo**. Se não fechar, a limitação da 1.0.34
+  permanece.
+- Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
+  o limite; instabilidade em 4K60 é limitação do cabo, não do app.
+- Limitação conhecida: escalas de 225% e 250% não são selecionáveis; os perfis
+  aceitam 100, 125, 150, 175 e 200%.
+- 475 testes (75 App + 400 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
+- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
+  do artefato. **Não instalado**; tag, release e publicação paradas.
+
 ## 1.0.34 (candidato)
 
 - **Limitação conhecida de escala:** o app mede a escala efetiva e registra

@@ -140,6 +140,62 @@ public sealed class PerMonitorDpiTests
         Assert.Null(achieved);
     }
 
+    [Fact]
+    public void Field_mapping_1080p_at_100_percent_is_96_dpi()
+    {
+        // Medido na TV: recomendada 175% em 1080p, mínimo 100%.
+        var info = ScaleInfo(recommended: 175, minRel: -3, maxRel: 8);
+
+        var step = PerMonitorDpi.RelativeStepFor(100, info);
+
+        Assert.Equal(-3, step);
+        Assert.Equal(100, PerMonitorDpi.PercentFor(step!.Value, info));
+        Assert.Equal(96, Dpi(PerMonitorDpi.PercentFor(step.Value, info)!.Value));
+    }
+
+    [Fact]
+    public void Field_mapping_4k_at_200_percent_is_192_dpi()
+    {
+        // Medido na TV: recomendada 350% em 4K, mínimo 100%.
+        var info = ScaleInfo(recommended: 350, minRel: -8, maxRel: 3);
+
+        var step = PerMonitorDpi.RelativeStepFor(200, info);
+
+        Assert.Equal(-4, step);
+        Assert.Equal(200, PerMonitorDpi.PercentFor(step!.Value, info));
+        Assert.Equal(192, Dpi(PerMonitorDpi.PercentFor(step.Value, info)!.Value));
+    }
+
+    [Fact]
+    public void Relative_step_is_measured_from_the_recommended_scale()
+    {
+        var info = ScaleInfo(recommended: 175, minRel: -3, maxRel: 8);
+
+        Assert.Equal(0, PerMonitorDpi.RelativeStepFor(175, info));
+        Assert.Equal(1, PerMonitorDpi.RelativeStepFor(200, info));
+        Assert.Equal(-1, PerMonitorDpi.RelativeStepFor(150, info));
+    }
+
+    [Fact]
+    public void Unsupported_percent_clamps_to_the_monitor_limits()
+    {
+        var info = ScaleInfo(recommended: 175, minRel: -3, maxRel: 1);
+
+        Assert.Equal(200, PerMonitorDpi.ClampPercent(225, info));
+        Assert.Equal(100, PerMonitorDpi.ClampPercent(50, info));
+        Assert.Null(PerMonitorDpi.RelativeStepFor(225, info));
+    }
+
+    private static PerMonitorDpi.ScaleInfo ScaleInfo(int recommended, int minRel, int maxRel)
+    {
+        var minAbs = Math.Abs(minRel);
+        return new(minRel, 0, maxRel, recommended, recommended,
+            PerMonitorDpi.ScalePercents[minAbs + minRel],
+            PerMonitorDpi.ScalePercents[minAbs + maxRel]);
+    }
+
+    private static int Dpi(int percent) => percent * 96 / 100;
+
     private sealed class FakeDpi
     {
         private readonly Func<int, int> _percent;

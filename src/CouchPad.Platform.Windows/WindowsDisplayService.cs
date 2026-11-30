@@ -393,6 +393,9 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
 
             string? gdiDeviceName = null;
             int? achievedScale = null;
+            int? previousScaleRel = null;
+            (uint AdapterLow, int AdapterHigh, uint SourceId)? tvSource = null;
+            var scaleVia = "device-info";
             DisplayState? after = null;
             var useSuppliedTopology = false;
             DisplayTransaction.Execute(
@@ -405,32 +408,49 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised);
                     if (scalePercent is { } scale && dpiKey is not null)
                     {
-                        // DpiValue é um índice cujo significado depende da escala
-                        // recomendada do monitor, então o valor gravado não prova
-                        // o resultado: mede a escala efetiva e ajusta até fechar.
-                        var scaleDevice = gdiDeviceName;
-                        if (string.IsNullOrEmpty(scaleDevice) && _changeModeOverride is null)
-                            scaleDevice = TryResolveAttachedGdiDeviceName();
-                        Func<int?>? readEffective = string.IsNullOrEmpty(scaleDevice)
-                            ? null
-                            : () =>
-                            {
-                                var percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
-                                if (percent is null)
+                        // A escala é propriedade do source e o Windows a aplica na
+                        // hora pelo mesmo caminho do app Configurações
+                        // (DisplayConfigSetDeviceInfo -4, passo relativo à
+                        // recomendada). O registro é só fallback quando o driver
+                        // não responde: gravar DpiValue em runtime não aplica nada.
+                        var activePaths = Capture(ActivePaths);
+                        tvSource = FindTvSource(Convert.FromBase64String(activePaths.PathsBase64), tv);
+                        var scaleApplied = false;
+                        if (tvSource is { } source)
+                        {
+                            previousScaleRel = PerMonitorDpi.GetScale(
+                                source.AdapterLow, source.AdapterHigh, source.SourceId)?.CurRel;
+                            scaleApplied = PerMonitorDpi.SetScale(
+                                source.AdapterLow, source.AdapterHigh, source.SourceId, scale, out achievedScale);
+                        }
+                        if (!scaleApplied)
+                        {
+                            scaleVia = "registry";
+                            var scaleDevice = gdiDeviceName;
+                            if (string.IsNullOrEmpty(scaleDevice) && _changeModeOverride is null)
+                                scaleDevice = TryResolveAttachedGdiDeviceName();
+                            Func<int?>? readEffective = string.IsNullOrEmpty(scaleDevice)
+                                ? null
+                                : () =>
                                 {
-                                    // A topologia pode renumerar o DISPLAYn: re-resolve.
-                                    scaleDevice = TryResolveAttachedGdiDeviceName() ?? scaleDevice;
-                                    percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
-                                }
-                                return percent;
-                            };
-                        var scaleApplied = PerMonitorDpi.Apply(dpiKey, scale, out achievedScale, readEffective);
+                                    var percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                    if (percent is null)
+                                    {
+                                        // A topologia pode renumerar o DISPLAYn: re-resolve.
+                                        scaleDevice = TryResolveAttachedGdiDeviceName() ?? scaleDevice;
+                                        percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                    }
+                                    return percent;
+                                };
+                            scaleApplied = PerMonitorDpi.Apply(dpiKey, scale, out achievedScale, readEffective);
+                        }
                         if (DiagnosticsEnabled)
                         {
                             DisplayDiagnostics.Write("scale-apply",
                                 ("mode", mode.ToString()),
                                 ("percent", scale),
                                 ("effective", achievedScale),
+                                ("via", scaleVia),
                                 ("index", PerMonitorDpi.ReadDpiValue(dpiKey)),
                                 ("previousDpiValue", previousDpi),
                                 ("result", scaleApplied));
@@ -459,6 +479,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 () =>
                 {
                     RestoreSnapshot(before);
+                    if (previousScaleRel is { } rel && tvSource is { } source)
+                        PerMonitorDpi.SetScaleRelative(source.AdapterLow, source.AdapterHigh, source.SourceId, rel);
                     if (previousDpi is { } value && dpiKey is not null) PerMonitorDpi.WriteDpiValue(dpiKey, value);
                 },
                 cancellationToken);
@@ -861,6 +883,21 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// Locates the TV path in an encoded proposal and returns its source/target
     /// ids (DISPLAYCONFIG_PATH_INFO sourceInfo.id and targetInfo.id).
     /// </summary>
+    /// <summary>Adapter LUID e source id que hoje alimentam a TV (a escala é do source).</summary>
+    private static (uint AdapterLow, int AdapterHigh, uint SourceId)? FindTvSource(byte[] paths, Target tv)
+    {
+        for (var offset = 0; offset + PathSize <= paths.Length; offset += PathSize)
+        {
+            if (BitConverter.ToUInt32(paths, offset + 20) != tv.AdapterLow ||
+                BitConverter.ToInt32(paths, offset + 24) != tv.AdapterHigh ||
+                BitConverter.ToUInt32(paths, offset + 28) != tv.Id)
+                continue;
+            return (BitConverter.ToUInt32(paths, offset), BitConverter.ToInt32(paths, offset + 4),
+                BitConverter.ToUInt32(paths, offset + 8));
+        }
+        return null;
+    }
+
     private static (uint SourceId, uint TargetId)? FindTvPathIds(byte[] paths, Target tv)
     {
         for (var offset = 0; offset + PathSize <= paths.Length; offset += PathSize)

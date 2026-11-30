@@ -27,6 +27,11 @@ public static class PerMonitorDpi
     private const int BasePercent = 100;
     private const int EffectiveDpi = 0;
 
+    // Tipos usados pelo app Configurações para mudar a escala na hora; não
+    // constam do enum público de DISPLAYCONFIG_DEVICE_INFO_TYPE.
+    private const int GetDpiScale = -3;
+    private const int SetDpiScale = -4;
+
     private const uint WmSettingChange = 0x001A;
     private const uint SmtoAbortIfHung = 0x0002;
     private const uint BroadcastTimeoutMs = 1000;
@@ -260,6 +265,161 @@ public static class PerMonitorDpi
         index is RecommendedDpiValue || IsCustomIndex(index);
 
     /// <summary>
+    /// Escalas que o Windows expõe no seletor por monitor. O valor absoluto é
+    /// reconstruído a partir do passo relativo devolvido por
+    /// <c>DisplayConfigGetDeviceInfo</c>.
+    /// </summary>
+    public static readonly int[] ScalePercents =
+        [100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500];
+
+    /// <summary>
+    /// Escala de um source: os passos são relativos à escala recomendada do
+    /// monitor na resolução atual, não percentuais absolutos.
+    /// </summary>
+    public readonly record struct ScaleInfo(
+        int MinRel,
+        int CurRel,
+        int MaxRel,
+        int RecommendedPercent,
+        int CurrentPercent,
+        int MinimumPercent,
+        int MaximumPercent);
+
+    /// <summary>
+    /// Lê a escala do source pelo mesmo caminho do app Configurações
+    /// (<c>DisplayConfigGetDeviceInfo</c> tipo -3); null quando o driver não
+    /// responde. A escala é propriedade do source, não do target.
+    /// </summary>
+    public static ScaleInfo? GetScale(uint adapterLow, int adapterHigh, uint sourceId)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        try
+        {
+            var packet = new SourceDpiScaleGet
+            {
+                Header = new DeviceInfoHeader
+                {
+                    Type = GetDpiScale,
+                    Size = (uint)Marshal.SizeOf<SourceDpiScaleGet>(),
+                    AdapterId = new Luid { LowPart = adapterLow, HighPart = adapterHigh },
+                    Id = sourceId,
+                },
+            };
+            if (DisplayConfigGetDeviceInfo(ref packet) != 0)
+                return null;
+
+            var minAbs = Math.Abs(packet.MinScaleRel);
+            if (packet.MaxScaleRel < 0 || minAbs + packet.MaxScaleRel >= ScalePercents.Length)
+                return null;
+
+            var current = Math.Clamp(packet.CurScaleRel, packet.MinScaleRel, packet.MaxScaleRel);
+            return new ScaleInfo(
+                packet.MinScaleRel,
+                current,
+                packet.MaxScaleRel,
+                ScalePercents[minAbs],
+                ScalePercents[minAbs + current],
+                ScalePercents[minAbs + packet.MinScaleRel],
+                ScalePercents[minAbs + packet.MaxScaleRel]);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Aplica a escala absoluta no source. Percentual fora da faixa do monitor
+    /// é preso ao limite e o retorno informa o que o Windows realmente aplicou.
+    /// </summary>
+    public static bool SetScale(uint adapterLow, int adapterHigh, uint sourceId, int percent, out int? appliedPercent)
+    {
+        appliedPercent = null;
+        if (GetScale(adapterLow, adapterHigh, sourceId) is not { } info)
+            return false;
+
+        var target = ClampPercent(percent, info);
+        if (RelativeStepFor(target, info) is not { } step)
+            return false;
+
+        if (step != info.CurRel && !SetScaleRelative(adapterLow, adapterHigh, sourceId, step))
+            return false;
+
+        appliedPercent = GetScale(adapterLow, adapterHigh, sourceId)?.CurrentPercent ?? target;
+        return true;
+    }
+
+    /// <summary>Escreve o passo relativo bruto (usado pelo rollback).</summary>
+    public static bool SetScaleRelative(uint adapterLow, int adapterHigh, uint sourceId, int relativeStep)
+    {
+        if (!OperatingSystem.IsWindows())
+            return false;
+
+        try
+        {
+            var packet = new SourceDpiScaleSet
+            {
+                Header = new DeviceInfoHeader
+                {
+                    Type = SetDpiScale,
+                    Size = (uint)Marshal.SizeOf<SourceDpiScaleSet>(),
+                    AdapterId = new Luid { LowPart = adapterLow, HighPart = adapterHigh },
+                    Id = sourceId,
+                },
+                ScaleRel = relativeStep,
+            };
+            return DisplayConfigSetDeviceInfo(ref packet) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Passo relativo que representa o percentual dentro da faixa do monitor.</summary>
+    internal static int? RelativeStepFor(int percent, ScaleInfo info)
+    {
+        var target = Array.IndexOf(ScalePercents, percent);
+        var recommended = Array.IndexOf(ScalePercents, info.RecommendedPercent);
+        if (target < 0 || recommended < 0)
+            return null;
+
+        var step = target - recommended;
+        return step >= info.MinRel && step <= info.MaxRel ? step : null;
+    }
+
+    /// <summary>Percentual absoluto de um passo relativo, para leitura e testes.</summary>
+    internal static int? PercentFor(int relativeStep, ScaleInfo info)
+    {
+        var recommended = Array.IndexOf(ScalePercents, info.RecommendedPercent);
+        if (recommended < 0)
+            return null;
+
+        var index = recommended + relativeStep;
+        return index >= 0 && index < ScalePercents.Length ? ScalePercents[index] : null;
+    }
+
+    internal static int ClampPercent(int percent, ScaleInfo info)
+    {
+        var clamped = Math.Clamp(percent, info.MinimumPercent, info.MaximumPercent);
+        if (Array.IndexOf(ScalePercents, clamped) >= 0)
+            return clamped;
+
+        // Percentual fora da lista: usa o passo mais próximo dentro da faixa.
+        var best = info.MinimumPercent;
+        foreach (var candidate in ScalePercents)
+        {
+            if (candidate < info.MinimumPercent || candidate > info.MaximumPercent)
+                continue;
+            if (Math.Abs(candidate - percent) < Math.Abs(best - percent))
+                best = candidate;
+        }
+        return best;
+    }
+
+    /// <summary>
     /// Effective per-monitor scale in percent for a GDI device such as
     /// <c>\\.\DISPLAY1</c>, read through <c>GetDpiForMonitor</c>; null when the
     /// monitor is not attached or the query fails.
@@ -401,6 +561,44 @@ public static class PerMonitorDpi
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(
         IntPtr hWnd, uint msg, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Luid
+    {
+        public uint LowPart;
+        public int HighPart;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DeviceInfoHeader
+    {
+        public int Type;
+        public uint Size;
+        public Luid AdapterId;
+        public uint Id;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SourceDpiScaleGet
+    {
+        public DeviceInfoHeader Header;
+        public int MinScaleRel;
+        public int CurScaleRel;
+        public int MaxScaleRel;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SourceDpiScaleSet
+    {
+        public DeviceInfoHeader Header;
+        public int ScaleRel;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int DisplayConfigGetDeviceInfo(ref SourceDpiScaleGet packet);
+
+    [DllImport("user32.dll")]
+    private static extern int DisplayConfigSetDeviceInfo(ref SourceDpiScaleSet packet);
 
     private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, IntPtr lprcMonitor, IntPtr dwData);
 
