@@ -17,6 +17,16 @@
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
   agora falha.
+- **Checklist 1.0.35 fechado:** etapas 1-7 concluídas no 1.0.35, incluindo 6
+  (smoke 1080p sem escala), 3 (power-cycle da TV), 5 (modo não anunciado com
+  rollback), 7 (logon e reaplicação) e o brief formal. Evidência em
+  `docs/p4-1.0.35-brief-validacao-2026-11-30.md` e
+  `docs/p4-1.0.35-stages6-3-5-2026-11-30.md`. Pendências: `TvOnly` persiste no
+  logon e deixa o AOC apagado; `SDC_SAVE` retorna 87 fora do fluxo do app; a
+  leitura `DisplayConfigGetDeviceInfo` -3 pode voltar com `cur` inválido após o
+  logon (a escrita -4 por passo bruto funcionou); e os 7 follow-ups de código do
+  review seguem registrados. O 1.0.36 está empacotado e retido, aguardando review
+  e validação de campo.
 - **Escalas por resolução (1.0.36):** 4K (3840x2160) oferece 100, 125, 150, 175,
   200, 225, 250 e 300%; 1080p continua 100-200 e o perfil atual fica em 100%.
   225% é o alvo do perfil 4K e um valor salvo fora da lista do modo atual é
