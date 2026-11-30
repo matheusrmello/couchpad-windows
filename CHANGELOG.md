@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 1.0.37 (candidato)
+
+- Corrige o follow-up #3: quando `DisplayConfigGetDeviceInfo` -3 devolve um
+  `cur` inválido (ex.: `1234568`) ou fora da faixa, o valor é tratado como
+  desconhecido, nunca preso no alvo nem reportado como efetivo. A escrita -4 é
+  tentada e confirmada por `GetDpiForMonitor`; sem confirmação independente, o
+  app registra `scale-unverified` e não inventa um percentual.
+- Mantém 4K/225% como alvo do perfil 4K, o dropdown 4K em 100–300 (com 225, 250
+  e 300) e 1080p em 100–200; 4K/225% e 1080p/100% continuam cobertos pelos testes
+  de mapeamento (216 e 96 dpi).
+- `DisplayConfig -3/-4` segue não documentado, com fallback `via=registry`; se o
+  driver recusar, 225/250/300 são clampados em 200% e registram `scale-clamped`.
+- Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora; o cabo atual é
+  o limite.
+- 493 testes (78 App + 415 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
+- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
+  do artefato. **Não instalado, não publicado; review e campo pendentes.**
+
 ## 1.0.36 (validada em campo, retida para correção do #3)
 
 - Em 4K (3840x2160), o seletor de escala passa a oferecer 100, 125, 150, 175,

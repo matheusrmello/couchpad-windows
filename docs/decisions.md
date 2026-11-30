@@ -511,6 +511,8 @@
 
 **Evidência.** 1.0.36 no commit `fe15970`: 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke; campo em `docs/p4-1.0.36-validation-2026-11-30.md`. Validada em campo, retida para a correção do follow-up #3, não publicada.
 
+**Complemento (1.0.37).** O follow-up #3 foi corrigido no commit `183c261`: um `cur` inválido da leitura -3 vira escala desconhecida, a escrita -4 é tentada e a confirmação usa o device-info ou o `GetDpiForMonitor`; sem confirmação independente, o app registra `scale-unverified` e não assume o alvo. O `effective` deixa de reproduzir o valor falso (200 no log contra 100 medido em 1920x1200).
+
 ## Formato de nova decisão
 
 ```md

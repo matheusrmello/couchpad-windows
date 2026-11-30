@@ -2,18 +2,19 @@
 
 ## Estado vigente — 30/11/2026
 
-**Versão:** `1.0.36` (validada em campo, retida para correção do #3,
-30/11/2026). A fonte de versão em `Directory.Build.props` aponta para 1.0.36.
+**Versão:** `1.0.37` (candidato, 30/11/2026). A fonte de versão em
+`Directory.Build.props` aponta para 1.0.37.
 
-- **Referências de release:** produto 1.0.35 no commit `3cbe6d4`; tag `v1.0.35`
-  preservada em `ebf12c7`; parecer do review sobre o estado documental
-  `fabfc12`; decisão de escala em D089 e lista por modo em D090. O 1.0.35
-  publicado não é reescrito.
-- **Gate atual, 1.0.36 retido:** 486 testes aprovados (78 App + 408 Core) em
-  Debug e Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros,
-  smoke 1020x780 pt/en com exit 0 no commit `fe15970`; reexecutado pelo release
-  em 30/11/2026. Gates anteriores: 475 em `3cbe6d4`, 471 em `7867687`, 463 em
-  `e948c12`, 462, 460 e 457.
+- **Referências de release:** 1.0.35 publicado no commit `3cbe6d4`, tag
+  `v1.0.35` preservada em `ebf12c7`; 1.0.36 validada em campo e retida; fix do
+  follow-up #3 no commit `183c261`; parecer do review sobre `fabfc12`; decisões
+  D089 e D090. O 1.0.35 publicado não é reescrito.
+- **Gate atual, 1.0.37:** 493 testes aprovados (78 App + 415 Core) em Debug e
+  Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros, smoke
+  1020x780 pt/en com exit 0; reexecutado pelo release em 30/11/2026, com o app
+  fechado e journal ausente. Filtro específico de escala passou 4/4 (4K/225 e
+  1080p/100). Gates anteriores: 486 em `fe15970`, 475 em `3cbe6d4`, 471 em
+  `7867687`, 463 em `e948c12`, 462, 460 e 457.
 - **M1 fechado:** caso negativo da theory do gate de rescue com `Committed` e
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
@@ -28,24 +29,22 @@
   logon (a escrita -4 por passo bruto funcionou); e os 7 follow-ups de código do
   review seguem registrados. O 1.0.36 foi validado em campo e está **retido para
   a correção do follow-up #3**; o instalador existe e não foi publicado.
-- **Escalas por resolução (1.0.36, D090):** 4K (3840x2160) oferece 100, 125,
-  150, 175, 200, 225, 250 e 300%; 1080p e o modo Automático continuam 100–200.
-  Perfis antigos de 100–200 ficam inalterados e um valor salvo fora da lista do
-  modo atual é preservado. Em campo, 4K/225% entregou **216 dpi**
-  (`effective=225`, `via=device-info`, sem clamp); o dropdown 1080p ficou em
-  100–200 e 1080p/100% em 96 dpi. O rollback com 7680x4320@60 falhou como
-  esperado, usou `0x060/0x0A0`, devolveu o baseline AOC/TV idêntico e não escreveu
-  escala no source do AOC.
-- **Instalador 1.0.36 (instalado e validado em campo):**
-  `artifacts/installer-1.0.36/6e9c83635977443aa1ec7600a7162d0e/output/CouchPad-Setup-1.0.36-win-x64.exe`
-  (84.353.584 bytes, SHA-256
-  `11A17D9689ED56CA545E2D806DED2C909F4A1E51C60470F6138F895435CD242C`), gerado
-  de worktree limpo no commit `fe15970`, product version `1.0.36+fe15970`.
-  `field_validation=passed` com ressalvas; o settings foi restaurado do backup
-  `AA8725FA…`. **Não publicado.**
+- **Escalas por resolução (1.0.36/1.0.37, D090):** 4K (3840x2160) oferece 100,
+  125, 150, 175, 200, 225, 250 e 300%; 1080p e o modo Automático continuam
+  100–200. Perfis antigos de 100–200 ficam inalterados e um valor salvo fora da
+  lista do modo atual é preservado. Em campo, 4K/225% entregou **216 dpi** e
+  1080p/100% **96 dpi**. O rollback com 7680x4320@60 falhou como esperado, usou
+  `0x060/0x0A0`, devolveu o baseline AOC/TV idêntico e não escreveu escala no
+  source do AOC.
+- **Follow-up #3 (1.0.37):** um `cur` inválido da leitura -3 vira escala
+  desconhecida; a escrita -4 é tentada e confirmada pelo device-info ou pelo
+  GDI. Sem confirmação independente, registra `scale-unverified` e não assume o
+  alvo, em vez de reportar `effective=200` falso contra 100 medido.
+- **Instalador 1.0.37:** será gerado de worktree limpo no commit de release e
+  **não será instalado**; review e campo pendentes.
 - **Instalação registrada:** `1.0.36+fe15970` (App/rescue `1.0.36.0`), instalado
-  em 30/11/2026; campo aprovado com 4K/225% = 216 dpi. O 1.0.35 segue publicado
-  como pré-release.
+  em 30/11/2026; campo aprovado com 4K/225% = 216 dpi. O 1.0.36 segue retido e o
+  1.0.35 segue publicado como pré-release.
 - **Superseded:** `1.0.34+7867687` (84.345.120 bytes, SHA-256 `787DFF...6ABD`),
   `1.0.33+e948c12` (84.371.226 bytes, SHA-256 `25326DED...D573`), instalador de
   `9c68bf8` (84.340.703 bytes, SHA-256 `BF189F18...6F8DBD`), build de 17:03
@@ -60,16 +59,17 @@
   (D090).
 - **Publicação:** 1.0.35 segue como **pré-release**:
   [release v1.0.35](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.35).
-  A 1.0.36 está **validada em campo, retida para a correção do #3 e não
-  publicada**.
-- **Pendência:** fechar o review; o follow-up #3 cobre a leitura -3 inválida
-  (`cur=1234568`) e o `effective` divergente do GDI (200 no log contra 100 medido
-  em 1920x1200). `TvOnly` no logon e `SDC_SAVE` 87 continuam como limitações da
-  1.0.35. Se o driver recusar 225, o fallback clampa em 200% e registra
-  `scale-clamped`; o restore mantém a escala aplicada (225 no alvo).
-- **Verificado nesta atualização:** build Debug/Release 0/0, 486 testes nas duas
-  configurações e smoke exit 0 em 30/11/2026 no commit `fe15970`; instalador
-  1.0.36 instalado e validado em campo, com 4K/225% = 216 dpi; não publicado.
+  A 1.0.36 segue retida e **não publicada**; a 1.0.37 também **não foi publicada**.
+- **Pendência:** review e validação de campo da 1.0.37. O follow-up #3 foi
+  corrigido em `183c261`: leitura -3 inválida vira desconhecida, a confirmação usa
+  device-info ou GDI e, sem confirmação, registra `scale-unverified` sem assumir
+  o alvo. `TvOnly` no logon e `SDC_SAVE` 87 continuam como limitações da 1.0.35.
+  Se o driver recusar 225, o fallback clampa em 200% e registra `scale-clamped`.
+- **Verificado nesta atualização:** build Debug/Release 0/0, 493 testes nas duas
+  configurações (78 App + 415 Core), smoke exit 0 e filtro de escala 4/4 em
+  30/11/2026; instalador 1.0.37 gerado e não instalado; review e campo pendentes.
+
+**1.0.37 (candidato, 30/11/2026):** corrige o follow-up #3 — leitura -3 com `cur` inválido vira desconhecida, a escrita -4 é tentada e confirmada pelo device-info ou GDI; sem confirmação independente, registra `scale-unverified` e não assume o alvo. Mantém 4K/225% (216 dpi), dropdown 4K 100–300, 1080p 100–200, fallback `via=registry` e 4K60 como teto. 493 testes (78 App + 415 Core) em Debug/Release, build 0/0 e smoke; instalador pendente neste estado; não publicado.
 
 **1.0.36 (validada em campo, retida para correção do #3, 30/11/2026):** escalas por resolução (D090) — 4K oferece 100, 125, 150, 175, 200, 225, 250 e 300%; 1080p e Automático ficam em 100–200; 225 é o alvo do perfil 4K e foi medido em 216 dpi, com `effective=225` via device-info e sem clamp. O rollback com 7680x4320@60 falhou como esperado, usou `0x060/0x0A0`, devolveu o baseline AOC/TV idêntico e não escreveu escala no source do AOC. Mantém DisplayConfig -3/-4 com fallback `via=registry`; se o driver recusar, clampa 225/250/300 em 200% e registra `scale-clamped`. O restore deixa a TV na escala aplicada (225 no alvo), não em 200%. Ressalva: leitura -3 pode vir inválida (`cur=1234568`) e o `effective` pode divergir do GDI (200 no log contra 100 em 1920x1200), follow-up #3. 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke no commit `fe15970`; instalador gerado (84.353.584 bytes, SHA-256 `11A1...242C`), instalado e validado em campo; settings restaurado do backup `AA8725FA…`; retido, não publicado.
 
@@ -847,7 +847,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.36) | OpenCode | **validada em campo, retida para correção do #3** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089) e escalas por resolução no 4K (D090/1.0.36). 486 testes no 1.0.36 (78 App + 408 Core), build 0/0 e smoke no commit `fe15970`; instalador 1.0.36 (84.353.584 bytes, SHA-256 `11A1...242C`) instalado e validado em campo, com 4K/225% = 216 dpi; settings restaurado do backup `AA8725FA…`; retido, não publicado; 1.0.35 segue publicado como pré-release; review e correção do follow-up #3 pendentes. |
+| Pós-1.0.0 (1.0.21–1.0.37) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090) e correção do follow-up #3 (1.0.37). 493 testes no 1.0.37 (78 App + 415 Core), build 0/0, smoke e filtro de escala 4/4; instalador 1.0.37 pendente; 1.0.36 segue retida; 1.0.35 segue publicado como pré-release; review e campo pendentes. |
 
 ---
 
