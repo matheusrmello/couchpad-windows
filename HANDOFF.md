@@ -21,7 +21,8 @@
   `scale-clamped` e mantém o valor mais próximo. Critério de campo: 1080p/100% =
   96 dpi e 4K/200% = 192 dpi; se `scale-clamped` ou efetivo nulo, a nota vira
   limitação. Limitação: 225% e 250% não são selecionáveis; perfis aceitam
-  100/125/150/175/200. 4K60 depende de cabo HDMI de 18 Gbps.
+  100/125/150/175/200. Escopo máximo: 4K60; HDR e acima de 4K60 ficam fora. O
+  cabo atual é o limite; instabilidade em 4K60 é limitação do cabo, não do app.
 - **Instalador 1.0.34 (gerado, NÃO instalado):**
   `artifacts/installer-1.0.34/3202e76376fa4f0098b54ff89390c33f/output/CouchPad-Setup-1.0.34-win-x64.exe`
   (84.345.120 bytes, SHA-256
@@ -45,12 +46,13 @@
 - **Publicação:** nenhuma release 1.0.34. A última release pública é a `v1.0.10`
   (pré-release, 13/11/2026), confirmada no GitHub.
 - **Desconhecido:** resultado de campo da escala (1080p/100% = 96 dpi e
-  4K/200% = 192 dpi) e da topologia na TV; o 4K60 depende de cabo de 18 Gbps.
+  4K/200% = 192 dpi, este último medido em 4K60) e da topologia na TV. Teto
+  4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 471 testes nas duas
   configurações e smoke exit 0 em 30/11/2026, no commit `7867687`; instalador
   1.0.34 gerado e não instalado.
 
-**1.0.34 (candidato, 30/11/2026):** correção da escala de DPI em malha fechada (mede `GetDpiForMonitor`, ajusta `DpiValue` até o percentual absoluto e registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke no commit `7867687`. 4K60 condicional a cabo de 18 Gbps; instalador gerado (84.345.120 bytes, SHA-256 `787DFF...6ABD`) e não instalado; validação de campo pendente.
+**1.0.34 (candidato, 30/11/2026):** correção da escala de DPI em malha fechada (mede `GetDpiForMonitor`, ajusta `DpiValue` até o percentual absoluto e registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke no commit `7867687`. Escopo máximo 4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite; instalador gerado (84.345.120 bytes, SHA-256 `787DFF...6ABD`) e não instalado; validação de campo pendente.
 
 **1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 463 testes (75 App + 388 Core) no commit `e948c12`, build 0/0 e smoke 1020×780 pt/en. Instalador gerado de worktree limpo em `e948c12` (84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), ainda **não instalado**; o instalado segue o de `9c68bf8` até a recuperação assistida liberar a tela. Validação na TV pendente.
 
