@@ -1,15 +1,20 @@
 # Histórico de versões
 
-## 1.0.37 (candidato)
+## 1.0.37 (validada em campo, pronta para pré-release)
 
 - Corrige o follow-up #3: quando `DisplayConfigGetDeviceInfo` -3 devolve um
   `cur` inválido (ex.: `1234568`) ou fora da faixa, o valor é tratado como
   desconhecido, nunca preso no alvo nem reportado como efetivo. A escrita -4 é
   tentada e confirmada por `GetDpiForMonitor`; sem confirmação independente, o
   app registra `scale-unverified` e não inventa um percentual.
-- Mantém 4K/225% como alvo do perfil 4K, o dropdown 4K em 100–300 (com 225, 250
-  e 300) e 1080p em 100–200; 4K/225% e 1080p/100% continuam cobertos pelos testes
-  de mapeamento (216 e 96 dpi).
+- Campo: 4K/225% entregou **216 dpi** (`effective=225`, `via=device-info`, sem
+  `scale-clamped`); 1080p/100% entregou 96 dpi e o dropdown 1080p ficou em
+  100–200. O dropdown 4K mostrou 100–300 com 225, 250 e 300.
+- No caso 1920x1200+225%, o log registrou `effective=200` e `scale-clamped`, e o
+  GDI mediu **192 dpi (200%)**; o valor bate e não houve o falso “200 com 100”.
+- O rollback com 7680x4320@60 devolveu AOC/TV ao baseline idêntico, sem escrita
+  de escala no source do AOC. Nesta rodada a leitura -3 foi válida; o caminho
+  inválido não foi exercitado em campo e fica coberto por testes/review.
 - `DisplayConfig -3/-4` segue não documentado, com fallback `via=registry`; se o
   driver recusar, 225/250/300 são clampados em 200% e registram `scale-clamped`.
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora; o cabo atual é
@@ -18,7 +23,9 @@
 - Instalador gerado de worktree limpo no commit `dfaac86`, com product version
   `1.0.37+dfaac86`: 84.356.007 bytes, SHA-256
   `32C46DD7657368C24E67545BE9223D1904E0AFFEE95EC1842429CF1036CFEADA`.
-  **Não instalado, não publicado; review e campo pendentes.**
+  **Instalado e validado em campo; não publicado.** O registro ficou
+  `field_validation=passed` e o settings foi restaurado do backup `AA8725FA…`;
+  baseline final AOC 1080p120/96, TV 4K/350 e áudio no AOC.
 
 ## 1.0.36 (validada em campo, retida para correção do #3)
 
