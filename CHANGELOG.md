@@ -2,12 +2,11 @@
 
 ## 1.0.34 (candidato)
 
-- Corrige a escala de DPI do perfil para aplicar o percentual absoluto escolhido,
-  considerando a escala recomendada do monitor: 100% em 1080p resulta em 96 dpi
-  e 200% em 4K resulta em 192 dpi nesta TV. O apply mede a escala efetiva com
-  `GetDpiForMonitor`, ajusta o índice até fechar e registra `scale-apply` com o
-  percentual, o efetivo e o índice; quando o alvo não é alcançável, registra
-  `scale-clamped` e mantém o valor mais próximo.
+- **Limitação conhecida de escala:** o app mede a escala efetiva e registra
+  `scale-apply`/`scale-clamped`, mas não garante o percentual absoluto do perfil;
+  nesta máquina o Windows manteve a escala já aplicada. Medições de campo:
+  1080p/100% resultou em 175% (168 dpi) e 4K/200% em 350% (336 dpi), ambas com
+  `scale-clamped`.
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
   o limite; se a validação de campo mostrar instabilidade em 4K60, isso é
   limitação do cabo, não do app.
@@ -18,7 +17,8 @@
 - Instalador gerado de worktree limpo no commit `7867687`, com product version
   `1.0.34+7867687`: 84.345.120 bytes, SHA-256
   `787DFF3492D0F42B7A630F7F58E099A21E7D68D03F39BBCD34308BC067E06ABD`.
-  **Não instalado**; a validação de campo da escala na TV é o próximo passo.
+  **Instalado apenas para a revalidação de campo**; a escala não fechou e a
+  tag, a release e a publicação seguem paradas até a decisão do usuário.
 
 ## 1.0.33 (candidato)
 
