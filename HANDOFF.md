@@ -14,28 +14,26 @@
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
   agora falha.
-- **Nova tentativa de escala (1.0.35):** aplica a escala do source pelo caminho
-  do app Configurações (`DisplayConfigGetDeviceInfo` tipo -3 e
+- **Escala verificada (1.0.35):** aplica a escala do source pelo caminho do app
+  Configurações (`DisplayConfigGetDeviceInfo` tipo -3 e
   `DisplayConfigSetDeviceInfo` tipo -4), com passo relativo à recomendada; esse
-  caminho não é documentado pela Microsoft. O fallback anterior por registro
-  fica para quando o driver não responde (`via=registry`). O apply registra
-  `scale-apply` com `via`, percentual, efetivo e índice; `scale-clamped` quando
-  não fecha. Testes de mapeamento dão 100% -> 96 dpi em 1080p e 200% -> 192 dpi
-  em 4K, mas a **validação de campo ainda não confirmou**; não há promessa
-  publicada de 96/192 até lá. Limitação: 225% e 250% não são selecionáveis;
-  perfis aceitam 100/125/150/175/200. Escopo máximo: 4K60; HDR e acima de 4K60
-  ficam fora; o cabo atual é o limite.
-- **Instalador 1.0.35 (gerado, NÃO instalado):**
+  caminho não é documentado pela Microsoft. O fallback por registro
+  (`via=registry`) permanece para quando o driver não responde, e `scale-clamped`
+  cobre o alvo que não fecha. Campo em 19:42:00Z e 19:43:32Z: 1080p/100% -> 96
+  dpi (`effective=100`, `via=device-info`) e 4K/200% -> 192 dpi
+  (`effective=200`, `via=device-info`), sem `scale-clamped`. Após o restore, a
+  TV fica em 200% como secundária; a escala aplicada não é revertida. Limitação:
+  225% e 250% não são selecionáveis; perfis aceitam 100/125/150/175/200. Escopo
+  máximo: 4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite.
+- **Instalador 1.0.35 (gerado e instalado só para validação):**
   `artifacts/installer-1.0.35/47b899601c7f4a9d8d26a6f2204b00cd/output/CouchPad-Setup-1.0.35-win-x64.exe`
   (84.353.956 bytes, SHA-256
   `409D042C9B5A062469B4DBB91D355F089D8494BBD85CC345D1D49FACC2156B0D`), gerado
   de worktree limpo no commit `3cbe6d4`, product version `1.0.35+3cbe6d4`.
-  O hardware revalida a escala na TV; o artefato 1.0.34 permanece registrado e
-  não é reutilizado.
-- **Instalado no momento:** `1.0.34+7867687` (App/rescue `1.0.34.0`), instalado
-  em 30/11/2026 para a revalidação de campo; a escala dessa versão não fechou
-  (1080p/100% -> 175%, 168 dpi; 4K/200% -> 350%, 336 dpi). O 1.0.35 substitui
-  esse candidato.
+  O artefato 1.0.34 permanece registrado e não é reutilizado.
+- **Instalado no momento:** `1.0.35+3cbe6d4` (App/rescue `1.0.35.0`), instalado
+  em 30/11/2026 para a revalidação de campo; escala aprovada em 96/192 dpi.
+  O 1.0.34 fica superseded.
 - **Superseded:** `1.0.34+7867687` (instalador de 84.345.120 bytes, SHA-256
   `787DFF...6ABD`), `1.0.33+e948c12` (84.371.226 bytes, SHA-256
   `25326DED...D573`), instalador de `9c68bf8` (84.340.703 bytes, SHA-256
@@ -49,16 +47,16 @@
   diagnóstico JSONL local, verificação com estabilização (D086), identidade de
   DPI pelo EDID (D088) e a nova aplicação de escala pelo source (1.0.35).
 - **Publicação:** nenhuma release 1.0.35; tag, release e publicação paradas até
-  a validação de campo. A última release pública é a `v1.0.10` (pré-release,
-  13/11/2026), confirmada no GitHub.
-- **Limitação aberta:** a aplicação da escala em runtime ainda precisa ser
-  confirmada na TV; se `scale-clamped` ou o efetivo não fechar, a nota da 1.0.35
-  vira limitação e a publicação continua parada.
+  o parecer do review e a aprovação do usuário. A última release pública é a
+  `v1.0.10` (pré-release, 13/11/2026), confirmada no GitHub.
+- **Pendência:** parecer independente do review e aprovação do usuário. A
+  escala passou em campo; o restore não devolve a escala da TV, que fica em 200%
+  como secundária, sem efeito no uso do monitor interno.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 475 testes nas duas
   configurações e smoke exit 0 em 30/11/2026 no commit `3cbe6d4`; instalador
-  1.0.35 gerado e não instalado; validação de campo pendente.
+  1.0.35 gerado e instalado só para validação; campo 96/192 dpi aprovado.
 
-**1.0.35 (candidato, 30/11/2026):** nova aplicação da escala pelo source (`DisplayConfigGetDeviceInfo` -3 / `DisplayConfigSetDeviceInfo` -4, não documentado), com fallback por registro (`via=registry`) e `scale-clamped` quando não fecha; testes de mapeamento dão 100% -> 96 dpi em 1080p e 200% -> 192 dpi em 4K, mas a validação de campo ainda não confirmou. 475 testes (75 App + 400 Core) em Debug/Release, build 0/0 e smoke no commit `3cbe6d4`; instalador gerado (84.353.956 bytes, SHA-256 `409D...6B0D`) e não instalado; publicação parada. Escopo máximo 4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite.
+**1.0.35 (candidato, 30/11/2026):** aplicação da escala pelo source via `DisplayConfigGetDeviceInfo` -3 / `DisplayConfigSetDeviceInfo` -4 (não documentado), com fallback por registro (`via=registry`) e `scale-clamped` quando não fecha; campo aprovado com 1080p/100% -> 96 dpi e 4K/200% -> 192 dpi, sem clamp. Após o restore a TV fica em 200% como secundária, sem efeito no AOC. 475 testes (75 App + 400 Core) em Debug/Release, build 0/0 e smoke no commit `3cbe6d4`; instalador gerado (84.353.956 bytes, SHA-256 `409D...6B0D`), instalado só para validação; aguarda review e aprovação. Escopo máximo 4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite.
 
 **1.0.34 (candidato, 30/11/2026):** medição de escala em malha fechada (mede `GetDpiForMonitor`, registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33; a aplicação do percentual absoluto não fechou em campo (1080p/100% -> 175%, 168 dpi; 4K/200% -> 350%, 336 dpi), então a escala fica como limitação conhecida. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke no commit `7867687`. Escopo máximo 4K60; HDR e acima de 4K60 ficam fora; o cabo atual é o limite; instalador gerado (84.345.120 bytes, SHA-256 `787DFF...6ABD`), instalado só para revalidação; publicação parada.
 
@@ -832,7 +830,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.35) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088) e escala pelo source via DisplayConfig -3/-4 (1.0.35). 475 testes no candidato 1.0.35 (75 App + 400 Core), build 0/0 e smoke no commit `3cbe6d4`; instalador 1.0.35 gerado (84.353.956 bytes, SHA-256 `409D...6B0D`) e não instalado; validação de campo da escala pendente; tag, release e publicação paradas. |
+| Pós-1.0.0 (1.0.21–1.0.35) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088) e escala pelo source via DisplayConfig -3/-4 (1.0.35). 475 testes no candidato 1.0.35 (75 App + 400 Core), build 0/0 e smoke no commit `3cbe6d4`; instalador 1.0.35 gerado (84.353.956 bytes, SHA-256 `409D...6B0D`) e instalado só para validação; campo aprovado em 96/192 dpi, com a TV mantendo 200% como secundária após o restore; aguarda review e aprovação do usuário; tag, release e publicação paradas. |
 
 ---
 

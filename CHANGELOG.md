@@ -8,12 +8,12 @@
   recomendada do monitor. Esse caminho não é documentado pela Microsoft; quando
   o driver não responde, o fallback anterior por registro é usado
   (`via=registry`).
-- Registra `scale-apply` com `via` (`device-info` ou `registry`), percentual,
-  efetivo e índice; quando o alvo não fecha, registra `scale-clamped` e mantém a
-  escala que o Windows aplicou. O rollback restaura o passo anterior do source.
-- A meta de campo é 100% em 1080p e 200% em 4K; **não há promessa publicada de
-  percentual exato até a comprovação em campo**. Se não fechar, a limitação da
-  1.0.34 permanece.
+- Medição de campo: 1080p/100% -> 96 dpi (`effective=100`, `via=device-info`) e
+  4K/200% -> 192 dpi (`effective=200`, `via=device-info`), sem `scale-clamped`.
+  O log `scale-apply` inclui `via`, percentual, efetivo e índice; se o alvo não
+  fechar, `scale-clamped` mantém a escala que o Windows aplicou.
+- Após o restore, a TV fica na escala aplicada (200% como secundária); a escala
+  não é revertida, sem efeito no uso do monitor interno.
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
   o limite; instabilidade em 4K60 é limitação do cabo, não do app.
 - Limitação conhecida: escalas de 225% e 250% não são selecionáveis; os perfis
@@ -22,8 +22,8 @@
 - Instalador gerado de worktree limpo no commit `3cbe6d4`, com product version
   `1.0.35+3cbe6d4`: 84.353.956 bytes, SHA-256
   `409D042C9B5A062469B4DBB91D355F089D8494BBD85CC345D1D49FACC2156B0D`.
-  **Não instalado**; validação de campo pendente; tag, release e publicação
-  paradas.
+  **Instalado apenas para a revalidação de campo**; tag, release e publicação
+  paradas até o parecer do review e a aprovação do usuário.
 
 ## 1.0.34 (candidato)
 
