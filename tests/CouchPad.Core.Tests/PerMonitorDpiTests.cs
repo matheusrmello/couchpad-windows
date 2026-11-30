@@ -212,6 +212,102 @@ public sealed class PerMonitorDpiTests
         Assert.Null(PerMonitorDpi.RelativeStepFor(225, info));
     }
 
+    [Fact]
+    public void Invalid_current_scale_is_unknown_not_clamped()
+    {
+        var info = PerMonitorDpi.ParseScale(minRel: -8, curRel: 1234568, maxRel: 3);
+
+        Assert.NotNull(info);
+        Assert.Null(info!.Value.CurRel);
+        Assert.Null(info.Value.CurrentPercent);
+        Assert.Equal(350, info.Value.RecommendedPercent);
+        Assert.Equal(100, info.Value.MinimumPercent);
+        Assert.Equal(500, info.Value.MaximumPercent);
+    }
+
+    [Fact]
+    public void Invalid_scale_range_is_rejected()
+    {
+        Assert.Null(PerMonitorDpi.ParseScale(minRel: 1, curRel: 0, maxRel: 2));
+        Assert.Null(PerMonitorDpi.ParseScale(minRel: -1, curRel: 0, maxRel: -1));
+    }
+
+    [Fact]
+    public void Out_of_range_current_scale_does_not_skip_the_write()
+    {
+        // Faixa em que prender o valor inválido na borda coincidiria com o alvo.
+        var info = PerMonitorDpi.ParseScale(minRel: -4, curRel: 1234568, maxRel: 0)!.Value;
+        var writes = new List<int>();
+
+        Assert.True(PerMonitorDpi.SetScaleCore(200, info,
+            step => { writes.Add(step); return true; },
+            () => PerMonitorDpi.ParseScale(-4, 0, 0),
+            null,
+            out var applied));
+
+        Assert.Equal(new[] { 0 }, writes);
+        Assert.Equal(200, applied);
+    }
+
+    [Fact]
+    public void Unconfirmed_scale_is_not_reported_as_the_target()
+    {
+        // Cenário 1920x1200: device-info inválido, GDI mede 100 com alvo 200.
+        var info = PerMonitorDpi.ParseScale(minRel: -4, curRel: 1234568, maxRel: 0)!.Value;
+
+        Assert.True(PerMonitorDpi.SetScaleCore(200, info,
+            _ => true,
+            () => PerMonitorDpi.ParseScale(-4, 1234568, 0),
+            () => 100,
+            out var applied));
+
+        Assert.Equal(100, applied);
+    }
+
+    [Fact]
+    public void Unverifiable_scale_reports_no_effective_percent()
+    {
+        var info = PerMonitorDpi.ParseScale(minRel: -4, curRel: 1234568, maxRel: 0)!.Value;
+
+        Assert.True(PerMonitorDpi.SetScaleCore(200, info,
+            _ => true,
+            () => PerMonitorDpi.ParseScale(-4, 1234568, 0),
+            null,
+            out var applied));
+
+        Assert.Null(applied);
+    }
+
+    [Fact]
+    public void Gdi_confirms_the_target_when_device_info_stays_invalid()
+    {
+        var info = PerMonitorDpi.ParseScale(minRel: -4, curRel: 1234568, maxRel: 0)!.Value;
+
+        Assert.True(PerMonitorDpi.SetScaleCore(200, info,
+            _ => true,
+            () => PerMonitorDpi.ParseScale(-4, 1234568, 0),
+            () => 200,
+            out var applied));
+
+        Assert.Equal(200, applied);
+    }
+
+    [Fact]
+    public void Valid_current_scale_equal_to_the_target_skips_the_write()
+    {
+        var info = PerMonitorDpi.ParseScale(minRel: -4, curRel: 0, maxRel: 3)!.Value;
+        var writes = new List<int>();
+
+        Assert.True(PerMonitorDpi.SetScaleCore(200, info,
+            step => { writes.Add(step); return true; },
+            () => info,
+            null,
+            out var applied));
+
+        Assert.Empty(writes);
+        Assert.Equal(200, applied);
+    }
+
     private static PerMonitorDpi.ScaleInfo ScaleInfo(int recommended, int minRel, int maxRel)
     {
         var minAbs = Math.Abs(minRel);

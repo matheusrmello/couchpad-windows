@@ -413,6 +413,32 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                         // (DisplayConfigSetDeviceInfo -4, passo relativo à
                         // recomendada). O registro é só fallback quando o driver
                         // não responde: gravar DpiValue em runtime não aplica nada.
+                        var scaleDevice = gdiDeviceName;
+                        if (string.IsNullOrEmpty(scaleDevice) && _changeModeOverride is null)
+                            scaleDevice = TryResolveAttachedGdiDeviceName();
+                        Func<int?>? readEffective = string.IsNullOrEmpty(scaleDevice)
+                            ? null
+                            : () =>
+                            {
+                                var percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                if (percent is null)
+                                {
+                                    // A topologia pode renumerar o DISPLAYn: re-resolve.
+                                    scaleDevice = TryResolveAttachedGdiDeviceName() ?? scaleDevice;
+                                    percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                }
+                                return percent;
+                            };
+                        // Confirmação pós-escrita: o device-info pode devolver lixo
+                        // após logon, então a medição espera a escala assentar.
+                        Func<int?>? confirmEffective = readEffective is null
+                            ? null
+                            : () =>
+                            {
+                                Thread.Sleep(250);
+                                return readEffective();
+                            };
+
                         var activePaths = Capture(ActivePaths);
                         tvSource = FindTvSource(Convert.FromBase64String(activePaths.PathsBase64), tv);
                         var scaleApplied = false;
@@ -421,27 +447,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                             previousScaleRel = PerMonitorDpi.GetScale(
                                 source.AdapterLow, source.AdapterHigh, source.SourceId)?.CurRel;
                             scaleApplied = PerMonitorDpi.SetScale(
-                                source.AdapterLow, source.AdapterHigh, source.SourceId, scale, out achievedScale);
+                                source.AdapterLow, source.AdapterHigh, source.SourceId, scale,
+                                out achievedScale, confirmEffective);
                         }
                         if (!scaleApplied)
                         {
                             scaleVia = "registry";
-                            var scaleDevice = gdiDeviceName;
-                            if (string.IsNullOrEmpty(scaleDevice) && _changeModeOverride is null)
-                                scaleDevice = TryResolveAttachedGdiDeviceName();
-                            Func<int?>? readEffective = string.IsNullOrEmpty(scaleDevice)
-                                ? null
-                                : () =>
-                                {
-                                    var percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
-                                    if (percent is null)
-                                    {
-                                        // A topologia pode renumerar o DISPLAYn: re-resolve.
-                                        scaleDevice = TryResolveAttachedGdiDeviceName() ?? scaleDevice;
-                                        percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
-                                    }
-                                    return percent;
-                                };
                             // O índice legado só representa até 200%; acima disso o
                             // fallback fica no teto e o scale-clamped reporta.
                             scaleApplied = PerMonitorDpi.Apply(dpiKey,
@@ -457,7 +468,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                                 ("index", PerMonitorDpi.ReadDpiValue(dpiKey)),
                                 ("previousDpiValue", previousDpi),
                                 ("result", scaleApplied));
-                            if (scaleApplied && achievedScale is { } effective && effective != scale)
+                            if (scaleApplied && achievedScale is null)
+                                DisplayDiagnostics.Write("scale-unverified",
+                                    ("mode", mode.ToString()),
+                                    ("percent", scale),
+                                    ("via", scaleVia));
+                            else if (scaleApplied && achievedScale is { } effective && effective != scale)
                                 DisplayDiagnostics.Write("scale-clamped",
                                     ("mode", mode.ToString()),
                                     ("percent", scale),
@@ -471,11 +487,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 {
                     after = WaitForTopology(mode, cancellationToken);
                     if (requestedMode is not null && _changeModeOverride is null) VerifyDisplayMode(gdiDeviceName!, requestedMode);
-                    // Com a malha fechada a escala já foi medida no apply; a
-                    // checagem do índice gravado fica só como fallback quando
-                    // não houve como medir a escala efetiva.
-                    if (scalePercent is { } expectedScale && dpiKey is not null && achievedScale is null &&
-                        PerMonitorDpi.ReadPercent(dpiKey) != expectedScale)
+                    // Só o caminho de registro pode ser conferido pelo índice
+                    // gravado; no device-info sem leitura confiável a escala fica
+                    // explicitamente não verificada (scale-unverified), sem falso
+                    // sucesso nem falha por um índice que não vale para ele.
+                    if (scalePercent is { } expectedScale && dpiKey is not null && scaleVia == "registry" &&
+                        achievedScale is null && PerMonitorDpi.ReadPercent(dpiKey) != expectedScale)
                         throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "TV display scale verification failed.");
                     EnsureMutationAllowed();
                 },

@@ -278,13 +278,16 @@ public static class PerMonitorDpi
     /// <summary>
     /// Escala de um source: os passos são relativos à escala recomendada do
     /// monitor na resolução atual, não percentuais absolutos.
+    /// <see cref="CurRel"/> e <see cref="CurrentPercent"/> ficam nulos quando o
+    /// driver devolve um valor atual inválido (ex.: sentinela após logon), em
+    /// vez de serem presos na faixa.
     /// </summary>
     public readonly record struct ScaleInfo(
         int MinRel,
-        int CurRel,
+        int? CurRel,
         int MaxRel,
         int RecommendedPercent,
-        int CurrentPercent,
+        int? CurrentPercent,
         int MinimumPercent,
         int MaximumPercent);
 
@@ -313,19 +316,7 @@ public static class PerMonitorDpi
             if (DisplayConfigGetDeviceInfo(ref packet) != 0)
                 return null;
 
-            var minAbs = Math.Abs(packet.MinScaleRel);
-            if (packet.MaxScaleRel < 0 || minAbs + packet.MaxScaleRel >= ScalePercents.Length)
-                return null;
-
-            var current = Math.Clamp(packet.CurScaleRel, packet.MinScaleRel, packet.MaxScaleRel);
-            return new ScaleInfo(
-                packet.MinScaleRel,
-                current,
-                packet.MaxScaleRel,
-                ScalePercents[minAbs],
-                ScalePercents[minAbs + current],
-                ScalePercents[minAbs + packet.MinScaleRel],
-                ScalePercents[minAbs + packet.MaxScaleRel]);
+            return ParseScale(packet.MinScaleRel, packet.CurScaleRel, packet.MaxScaleRel);
         }
         catch
         {
@@ -334,23 +325,84 @@ public static class PerMonitorDpi
     }
 
     /// <summary>
+    /// Valida a leitura crua do driver. Faixa incoerente é rejeitada e um valor
+    /// atual fora de [min,max] fica desconhecido: nunca é preso nem vira alvo.
+    /// </summary>
+    internal static ScaleInfo? ParseScale(int minRel, int curRel, int maxRel)
+    {
+        if (minRel > 0 || maxRel < 0)
+            return null;
+
+        var minAbs = Math.Abs(minRel);
+        if (minAbs + maxRel >= ScalePercents.Length)
+            return null;
+
+        var valid = curRel >= minRel && curRel <= maxRel;
+        return new ScaleInfo(
+            minRel,
+            valid ? curRel : null,
+            maxRel,
+            ScalePercents[minAbs],
+            valid ? ScalePercents[minAbs + curRel] : null,
+            ScalePercents[minAbs + minRel],
+            ScalePercents[minAbs + maxRel]);
+    }
+
+    /// <summary>
     /// Aplica a escala absoluta no source. Percentual fora da faixa do monitor
     /// é preso ao limite e o retorno informa o que o Windows realmente aplicou.
     /// </summary>
-    public static bool SetScale(uint adapterLow, int adapterHigh, uint sourceId, int percent, out int? appliedPercent)
+    public static bool SetScale(uint adapterLow, int adapterHigh, uint sourceId, int percent,
+        out int? appliedPercent, Func<int?>? readEffectivePercent = null)
     {
         appliedPercent = null;
         if (GetScale(adapterLow, adapterHigh, sourceId) is not { } info)
             return false;
 
+        return SetScaleCore(percent, info,
+            step => SetScaleRelative(adapterLow, adapterHigh, sourceId, step),
+            () => GetScale(adapterLow, adapterHigh, sourceId),
+            readEffectivePercent,
+            out appliedPercent);
+    }
+
+    /// <summary>
+    /// Núcleo testável do apply: escreve, relê e confirma. Um atual
+    /// desconhecido nunca dispensa a escrita nem vira percentual efetivo; sem
+    /// confirmação independente o retorno fica nulo em vez de assumir o alvo.
+    /// </summary>
+    internal static bool SetScaleCore(
+        int percent,
+        ScaleInfo info,
+        Func<int, bool> write,
+        Func<ScaleInfo?> reread,
+        Func<int?>? readEffectivePercent,
+        out int? appliedPercent)
+    {
+        appliedPercent = null;
         var target = ClampPercent(percent, info);
         if (RelativeStepFor(target, info) is not { } step)
             return false;
 
-        if (step != info.CurRel && !SetScaleRelative(adapterLow, adapterHigh, sourceId, step))
-            return false;
+        // Só dispensa a escrita quando a leitura atual é válida e já está no
+        // alvo; com o atual desconhecido a escrita é sempre tentada.
+        if (!(info.CurRel == step && info.CurrentPercent == target))
+        {
+            if (!write(step))
+                return false;
+        }
 
-        appliedPercent = GetScale(adapterLow, adapterHigh, sourceId)?.CurrentPercent ?? target;
+        if (reread() is { CurrentPercent: { } confirmed })
+        {
+            appliedPercent = confirmed;
+            return true;
+        }
+
+        // O device-info pode continuar devolvendo lixo (visto após logon): usa
+        // a medição independente ou segue sem confirmação.
+        if (readEffectivePercent is not null && readEffectivePercent() is { } measured)
+            appliedPercent = measured;
+
         return true;
     }
 
