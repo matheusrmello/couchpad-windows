@@ -23,9 +23,10 @@
 - Instalador gerado de worktree limpo no commit `dfaac86`, com product version
   `1.0.37+dfaac86`: 84.356.007 bytes, SHA-256
   `32C46DD7657368C24E67545BE9223D1904E0AFFEE95EC1842429CF1036CFEADA`.
-  **Instalado e validado em campo; não publicado.** O registro ficou
-  `field_validation=passed` e o settings foi restaurado do backup `AA8725FA…`;
-  baseline final AOC 1080p120/96, TV 4K/350 e áudio no AOC.
+  **Instalado e validado em campo; publicado como pré-release** em 30/11/2026:
+  [CouchPad 1.0.37](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.37).
+  O registro ficou `field_validation=passed` e o settings foi restaurado do
+  backup `AA8725FA…`; baseline final AOC 1080p120/96, TV 4K/350 e áudio no AOC.
 
 ## 1.0.36 (validada em campo, retida para correção do #3)
 
