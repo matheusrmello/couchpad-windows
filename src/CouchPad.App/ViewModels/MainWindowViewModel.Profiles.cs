@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CouchPad.Core.Display;
 using CouchPad.Core.Settings;
 
 namespace CouchPad.App.ViewModels;
@@ -44,11 +45,25 @@ public partial class MainWindowViewModel
             var name = string.IsNullOrWhiteSpace(model.Name)
                 ? string.Format(_localization["profiles.new_name"], index)
                 : model.Name;
-            EnvironmentProfiles.Add(EnvironmentProfileOption.FromModel(model with { Id = id, Name = name }));
+            // Resolução fora do seletor (ex.: 1920x1200 de versão antiga) volta
+            // para automático já na carga, para não ser reaplicada nem regravada.
+            var preference = new DisplayPreference(
+                model.TvWidth, model.TvHeight, model.TvRefreshHz, model.TvScalePercent).Normalize();
+            EnvironmentProfiles.Add(EnvironmentProfileOption.FromModel(model with
+            {
+                Id = id,
+                Name = name,
+                TvWidth = preference.Width,
+                TvHeight = preference.Height,
+                TvRefreshHz = preference.RefreshHz,
+                TvScalePercent = preference.ScalePercent,
+            }));
         }
 
         if (EnvironmentProfiles.Count == 0)
         {
+            var settingsPreference = new DisplayPreference(
+                settings.TvWidth, settings.TvHeight, settings.TvRefreshHz, settings.TvScalePercent).Normalize();
             EnvironmentProfiles.Add(new EnvironmentProfileOption(name: _localization["profiles.default_name"])
             {
                 TvAudioEndpointId = settings.TvAudioEndpointId,
@@ -61,10 +76,10 @@ public partial class MainWindowViewModel
                 InternalEdidManufacturer = settings.InternalEdidManufacturer,
                 InternalEdidProduct = settings.InternalEdidProduct,
                 InternalExactName = settings.InternalExactName,
-                TvWidth = settings.TvWidth,
-                TvHeight = settings.TvHeight,
-                TvRefreshHz = settings.TvRefreshHz,
-                TvScalePercent = settings.TvScalePercent,
+                TvWidth = settingsPreference.Width,
+                TvHeight = settingsPreference.Height,
+                TvRefreshHz = settingsPreference.RefreshHz,
+                TvScalePercent = settingsPreference.ScalePercent,
             });
         }
 

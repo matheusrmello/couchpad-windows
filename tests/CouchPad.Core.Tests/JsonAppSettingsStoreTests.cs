@@ -170,6 +170,52 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Load_normalizes_removed_resolution_and_save_does_not_write_it_back()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(
+            SettingsPath,
+            """
+            {
+              "tvWidth": 1920,
+              "tvHeight": 1200,
+              "tvRefreshHz": 60,
+              "tvScalePercent": 100,
+              "environmentProfiles": [
+                {
+                  "id": "antigo",
+                  "name": "Antigo",
+                  "tvWidth": 1280,
+                  "tvHeight": 720,
+                  "tvRefreshHz": 60,
+                  "tvScalePercent": 100
+                }
+              ]
+            }
+            """);
+        var store = new JsonAppSettingsStore(SettingsPath);
+
+        var settings = store.Load();
+
+        Assert.Null(settings.TvWidth);
+        Assert.Null(settings.TvHeight);
+        Assert.Null(settings.TvRefreshHz);
+        Assert.Equal(100, settings.TvScalePercent);
+        var profile = Assert.Single(settings.EnvironmentProfiles!);
+        Assert.Null(profile.TvWidth);
+        Assert.Null(profile.TvHeight);
+        Assert.Null(profile.TvRefreshHz);
+        Assert.Equal(100, profile.TvScalePercent);
+
+        store.Save(settings);
+
+        var raw = File.ReadAllText(SettingsPath);
+        Assert.DoesNotContain("1280", raw);
+        Assert.DoesNotContain("1200", raw);
+        Assert.Null(store.Load().TvWidth);
+    }
+
+    [Fact]
     public void Load_normalizes_invalid_tv_preference_to_auto()
     {
         Directory.CreateDirectory(_directory);
@@ -200,8 +246,8 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
             SettingsPath,
             """
             {
-              "tvWidth": 2560,
-              "tvHeight": 1440,
+              "tvWidth": 3840,
+              "tvHeight": 2160,
               "tvRefreshHz": 0,
               "tvScalePercent": 150
             }
@@ -210,8 +256,8 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
 
         var settings = store.Load();
 
-        Assert.Equal(2560, settings.TvWidth);
-        Assert.Equal(1440, settings.TvHeight);
+        Assert.Equal(3840, settings.TvWidth);
+        Assert.Equal(2160, settings.TvHeight);
         Assert.Null(settings.TvRefreshHz);
         Assert.Equal(150, settings.TvScalePercent);
     }

@@ -141,6 +141,91 @@ public sealed class DisplayPreferenceSelectionTests
     }
 
     [Fact]
+    public void Resolution_dropdown_keeps_only_full_hd_4k_and_auto()
+    {
+        var store = new FakeSettingsStore();
+        var vm = CreateViewModel(store,
+        [
+            new DisplayModeOption(1280, 720, 60),
+            new DisplayModeOption(1920, 1080, 60),
+            new DisplayModeOption(1920, 1080, 120),
+            new DisplayModeOption(2560, 1440, 60),
+            new DisplayModeOption(2560, 1080, 60),
+            new DisplayModeOption(1920, 1200, 60),
+            new DisplayModeOption(3840, 2160, 60),
+        ]);
+
+        Assert.Equal(["auto", "3840x2160", "1920x1080"],
+            vm.TvModes.Select(option => option.Mode is { } mode
+                ? $"{mode.Width}x{mode.Height}"
+                : "auto").ToArray());
+    }
+
+    [Fact]
+    public void Refresh_options_remain_for_full_hd_and_4k()
+    {
+        var store = new FakeSettingsStore();
+        var vm = CreateViewModel(store,
+        [
+            new DisplayModeOption(1920, 1080, 60),
+            new DisplayModeOption(1920, 1080, 120),
+            new DisplayModeOption(3840, 2160, 30),
+            new DisplayModeOption(3840, 2160, 60),
+        ]);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 1920 });
+        Assert.Equal([120, 60], vm.TvRefreshOptions.Select(option => option.Hz).ToArray());
+        vm.SelectedTvRefresh = Assert.Single(vm.TvRefreshOptions, option => option.Hz == 120);
+        Assert.Equal(new DisplayPreference(1920, 1080, 120, null), vm.CurrentDisplayPreference);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 3840 });
+        Assert.Equal([60, 30], vm.TvRefreshOptions.Select(option => option.Hz).ToArray());
+    }
+
+    [Fact]
+    public void Profile_in_a_removed_resolution_loads_as_auto_and_is_not_saved_back()
+    {
+        var store = new FakeSettingsStore
+        {
+            Current = new AppSettings
+            {
+                Language = "pt-BR",
+                ActiveProfileId = "antigo",
+                TvWidth = 1920,
+                TvHeight = 1200,
+                TvRefreshHz = 60,
+                TvScalePercent = 100,
+                EnvironmentProfiles =
+                [
+                    new EnvironmentProfile
+                    {
+                        Id = "antigo", Name = "Antigo",
+                        TvWidth = 1920, TvHeight = 1200, TvRefreshHz = 60, TvScalePercent = 100,
+                    },
+                ],
+            },
+        };
+        LocalizationService.Instance.Initialize(store);
+
+        var vm = CreateViewModel(store, DiscoveredModes);
+
+        Assert.Null(vm.SelectedTvMode!.Mode);
+        Assert.Equal(new DisplayPreference(null, null, null, 100), vm.CurrentDisplayPreference);
+
+        vm.MinimizeToTray = !vm.MinimizeToTray;
+
+        Assert.Null(store.Current.TvWidth);
+        Assert.Null(store.Current.TvHeight);
+        Assert.Null(store.Current.TvRefreshHz);
+        Assert.Equal(100, store.Current.TvScalePercent);
+        var profile = Assert.Single(store.Current.EnvironmentProfiles!);
+        Assert.Null(profile.TvWidth);
+        Assert.Null(profile.TvHeight);
+        Assert.Null(profile.TvRefreshHz);
+        Assert.Equal(100, profile.TvScalePercent);
+    }
+
+    [Fact]
     public void Scale_dropdown_for_1080p_stays_between_100_and_200()
     {
         var store = new FakeSettingsStore();

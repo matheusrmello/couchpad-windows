@@ -3,6 +3,14 @@ namespace CouchPad.Core.Display;
 /// <summary>Preferência de modo da TV; null = automático (Windows escolhe).</summary>
 public sealed record DisplayPreference(int? Width, int? Height, int? RefreshHz, int? ScalePercent)
 {
+    /// <summary>Resoluções oferecidas no seletor da TV (Full HD e 4K).</summary>
+    public static IReadOnlyList<(int Width, int Height)> SupportedResolutions { get; } =
+        [(1920, 1080), (3840, 2160)];
+
+    /// <summary>Verdadeiro quando a resolução está no seletor da TV.</summary>
+    public static bool IsSupportedResolution(int? width, int? height) =>
+        width is { } w && height is { } h && SupportedResolutions.Contains((w, h));
+
     /// <summary>Escalas oferecidas em qualquer modo (%, inteiro).</summary>
     public static IReadOnlyList<int> SupportedScalePercents { get; } = [100, 125, 150, 175, 200];
 
@@ -43,10 +51,14 @@ public sealed record DisplayPreference(int? Width, int? Height, int? RefreshHz, 
     public DisplayPreference Normalize()
     {
         var hasResolution = Width is > 0 && Height is > 0;
+        // Resolução completa fora do seletor volta para automático, junto com o
+        // refresh; sem resolução a preferência antiga de refresh é preservada.
+        var supported = IsSupportedResolution(Width, Height);
+        var keepRefresh = RefreshHz is > 0 && (!hasResolution || supported);
         return new DisplayPreference(
-            hasResolution ? Width : null,
-            hasResolution ? Height : null,
-            RefreshHz is > 0 ? RefreshHz : null,
+            supported ? Width : null,
+            supported ? Height : null,
+            keepRefresh ? RefreshHz : null,
             ScalePercent is { } scale && AllScalePercents.Contains(scale) ? scale : null);
     }
 }

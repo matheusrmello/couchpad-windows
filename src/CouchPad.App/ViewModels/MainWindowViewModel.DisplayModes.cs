@@ -119,8 +119,12 @@ public partial class MainWindowViewModel
                 .Where(mode => mode.Width > 0 && mode.Height > 0 && mode.RefreshHz > 0)
                 .ToArray();
 
+            // O seletor da TV oferece só Full HD e 4K; as demais resoluções que
+            // o driver enumera continuam fora do dropdown, sem mexer no serviço
+            // de enumeração nem no apply.
             _displayModes = discovered
-                .Where(mode => mode.Width > 0 && mode.Height > 0 && mode.RefreshHz > 0)
+                .Where(mode => mode.Width > 0 && mode.Height > 0 && mode.RefreshHz > 0 &&
+                    DisplayPreference.IsSupportedResolution(mode.Width, mode.Height))
                 .OrderByDescending(mode => (long)mode.Width * mode.Height)
                 .ThenByDescending(mode => mode.RefreshHz)
                 .ToArray();

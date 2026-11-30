@@ -45,7 +45,7 @@ public sealed class DisplayPreferenceTests
     [Fact]
     public void Normalize_keeps_fully_valid_preference()
     {
-        var preference = new DisplayPreference(2560, 1440, 60, 125);
+        var preference = new DisplayPreference(1920, 1080, 60, 125);
 
         Assert.Equal(preference, preference.Normalize());
     }
@@ -83,6 +83,35 @@ public sealed class DisplayPreferenceTests
         var preference = new DisplayPreference(3840, 2160, 60, scalePercent);
 
         Assert.True(preference.IsValid);
+        Assert.Equal(preference, preference.Normalize());
+    }
+
+    [Fact]
+    public void Supported_resolutions_are_only_full_hd_and_4k() =>
+        Assert.Equal(new[] { (1920, 1080), (3840, 2160) }, DisplayPreference.SupportedResolutions);
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(2560, 1440)]
+    [InlineData(2560, 1080)]
+    [InlineData(1920, 1200)]
+    public void Normalize_drops_removed_resolutions_to_auto(int width, int height)
+    {
+        var normalized = new DisplayPreference(width, height, 60, 100).Normalize();
+
+        Assert.Null(normalized.Width);
+        Assert.Null(normalized.Height);
+        Assert.Null(normalized.RefreshHz);
+        Assert.Equal(100, normalized.ScalePercent);
+    }
+
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(3840, 2160)]
+    public void Normalize_keeps_supported_resolutions(int width, int height)
+    {
+        var preference = new DisplayPreference(width, height, 60, 150);
+
         Assert.Equal(preference, preference.Normalize());
     }
 
