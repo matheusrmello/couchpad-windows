@@ -462,7 +462,7 @@
 
 **Consequências.** A escala do perfil volta a ser aplicada quando o EDID traz serial; quando não traz, a identidade cai para o nome do monitor e o motivo fica registrado no log em vez de a falha passar silenciosa. Nenhuma dependência nova.
 
-**Limitação.** O mapping/lista de escalas não representa 225 e 250; os perfis só aceitam 100, 125, 150, 175 e 200. O valor recomendado de 250 do Windows não é selecionável.
+**Limitação (histórica; superada pela D090).** O mapping/lista de escalas não representava 225 e 250; os perfis da 1.0.33 aceitavam 100, 125, 150, 175 e 200. O valor recomendado de 250 do Windows não era selecionável. A D090 amplia a lista por modo.
 
 **Evidência.** Gate no commit `e948c12`, após o parecer do couchpad-review: 463 testes (388 Core + 75 App), Debug e Release 0/0. Gates anteriores: 462, 460 e 457.
 
@@ -481,11 +481,33 @@
 4. O rollback restaura o passo relativo anterior do source. O restore da sessão não reverte a escala: a TV pode ficar na última escala aplicada como secundária.
 5. `scale-apply` registra `via`, percentual, efetivo e índice; o diagnóstico continua condicionado a `DiagnosticsEnabled`.
 
-**Consequências.** Em campo, 1080p/100% passou a 96 dpi e 4K/200% a 192 dpi, com `via=device-info`, sem `scale-clamped`. Não há dependência nova; o risco é o caminho não documentado mudar em uma atualização do Windows, coberto pelo fallback e pelo `scale-clamped`. O restore não devolve a escala da TV, que pode permanecer em 200% como secundária, sem efeito no monitor interno.
+**Consequências.** Em campo, 1080p/100% passou a 96 dpi e 4K/200% a 192 dpi, com `via=device-info`, sem `scale-clamped`. Não há dependência nova; o risco é o caminho não documentado mudar em uma atualização do Windows, coberto pelo fallback e pelo `scale-clamped`. Na 1.0.35, o restore não devolvia a escala da TV, que podia permanecer em 200% como secundária, sem efeito no monitor interno.
 
-**Limitação.** Escalas de 225% e 250% não são selecionáveis; os perfis aceitam 100, 125, 150, 175 e 200. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
+**Limitação (histórica; superada pela D090).** Na 1.0.35, escalas de 225% e 250% não eram selecionáveis; os perfis aceitavam 100, 125, 150, 175 e 200. A D090 passa a oferecer 225/250/300 no 4K e mantém 1080p e Automático em 100–200. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
 
 **Evidência.** Commit `3cbe6d4`; 475 testes (400 Core + 75 App) em Debug/Release, build 0/0 e smoke em 30/11/2026; campo em 19:42:00Z (1080p/100% = 96 dpi) e 19:43:32Z (4K/200% = 192 dpi), sem clamp, em `docs/p4-1.0.35-scale-revalidation-2026-11-30.md`. O parecer do review foi emitido sobre o estado documental `fabfc12`.
+
+## D090 — Lista de escalas por modo (4K 100–300)
+
+**Data:** 2026-11-30
+
+**Autor:** couchpad-dev (dono do código). **Parecer:** couchpad-review.
+
+**Contexto.** A 1.0.35 aplicou a escala pelo source via `DisplayConfigGetDeviceInfo` -3 / `DisplayConfigSetDeviceInfo` -4 e validou 100% e 200% em campo, mas a lista de perfis parava em 200% e não representava 225% e 250%. A 1.0.36 amplia a lista por modo para cobrir a escala recomendada da TV e o alvo de 225% no 4K.
+
+**Decisão.**
+1. Em 4K (3840x2160), a lista passa a ser 100, 125, 150, 175, 200, 225, 250 e 300%.
+2. Em 1080p e no modo Automático, a lista continua 100, 125, 150, 175 e 200%.
+3. 225% é o alvo do perfil 4K; no alvo, 4K/225% corresponde a 216 dpi.
+4. A aplicação continua no caminho `DisplayConfigGetDeviceInfo` -3 / `DisplayConfigSetDeviceInfo` -4, não documentado. Se o driver recusar e o app cair no fallback `via=registry`, 225/250/300 são clampados em 200% e o evento `scale-clamped` é registrado.
+5. Perfis antigos com 100–200% ficam inalterados; um valor salvo fora da lista do modo atual é preservado ao alternar de resolução.
+6. O restore da 1.0.36 deixa a TV na escala aplicada — 225% no alvo 4K —, não em 200%; o 200% é evidência histórica da 1.0.35.
+
+**Consequências.** 225/250/300 só são selecionáveis no 4K; 1080p e Automático mantêm 100–200. A escala de 225% no 4K depende do caminho `device-info`; o fallback por registro não entrega acima de 200% e fica registrado como `scale-clamped`. O restore mantém a escala aplicada como secundária, sem efeito no AOC.
+
+**Limitação.** O alvo 4K/225% = 216 dpi ainda não foi observado em campo; a validação de 225/250/300 está pendente. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
+
+**Evidência.** 1.0.36 no commit `fe15970`: 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke. Validação de campo pendente.
 
 ## Formato de nova decisão
 

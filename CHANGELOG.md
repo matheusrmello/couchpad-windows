@@ -1,21 +1,27 @@
 # Histórico de versões
 
-## 1.0.36 (candidato)
+## 1.0.36 (em validação de campo)
 
-- Em 4K (3840x2160), o seletor de escala passa a oferecer 225%, 250% e 300%,
-  além de 100, 125, 150, 175 e 200%; 1080p continua com 100-200. Um valor salvo
-  fora da lista do modo atual é preservado ao alternar de resolução.
-- 225% é o alvo do perfil 4K. A aplicação continua pelo caminho não documentado
+- Em 4K (3840x2160), o seletor de escala passa a oferecer 100, 125, 150, 175,
+  200, 225, 250 e 300%; 1080p e o modo Automático continuam com 100–200. Perfis
+  antigos de 100–200 ficam inalterados; um valor salvo fora da lista do modo
+  atual é preservado ao alternar de resolução (D090).
+- 225% é o alvo do perfil 4K; no alvo, 4K/225% corresponde a 216 dpi. A
+  aplicação continua pelo caminho não documentado
   `DisplayConfigGetDeviceInfo/SetDeviceInfo` -3/-4, com fallback `via=registry`;
-  se o driver recusar 225%, o fallback fica em 200% e registra `scale-clamped`.
+  se o driver recusar, o fallback clampa 225/250/300 em 200% e registra
+  `scale-clamped`.
+- O 200% é evidência histórica da 1.0.35. Na 1.0.36, o restore deixa a TV na
+  escala aplicada (225% no alvo 4K), não em 200%.
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
   o limite; instabilidade em 4K60 é limitação do cabo, não do app.
 - 486 testes (78 App + 408 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
 - Instalador gerado de worktree limpo no commit `fe15970`, com product version
   `1.0.36+fe15970`: 84.353.584 bytes, SHA-256
   `11A17D9689ED56CA545E2D806DED2C909F4A1E51C60470F6138F895435CD242C`.
-  **Não instalado e retido** até o checklist do 1.0.35 e o review; tag, release
-  e publicação paradas.
+  **Em validação de campo; não publicado**; tag, release e publicação não
+  emitidas. O registro do instalador ainda aponta `installed=no` e
+  `field_validation=pending`.
 
 ## 1.0.35 (candidato)
 
