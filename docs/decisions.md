@@ -466,6 +466,27 @@
 
 **Evidência.** Gate no commit `e948c12`, após o parecer do couchpad-review: 463 testes (388 Core + 75 App), Debug e Release 0/0. Gates anteriores: 462, 460 e 457.
 
+## D089 — Escala do source via DisplayConfigGetDeviceInfo/SetDeviceInfo
+
+**Data:** 2026-11-30
+
+**Autor:** couchpad-dev (dono do código). **Parecer:** couchpad-review.
+
+**Contexto.** A 1.0.34 tentou aplicar a escala pelo registro `PerMonitorSettings\DpiValue` e medir com `GetDpiForMonitor`. Em campo, gravar `DpiValue` em runtime não aplicou a escala: 1080p/100% ficou em 175% (168 dpi) e 4K/200% em 350% (336 dpi), ambas `scale-clamped`. A escala é propriedade do source, não do target, e o registro só é lido na conexão do monitor/logon.
+
+**Decisão.**
+1. Ler a escala do source com `DisplayConfigGetDeviceInfo` tipo -3 (mínimo, atual e máximo relativos à escala recomendada) e escrever com `DisplayConfigSetDeviceInfo` tipo -4, o mesmo caminho usado pelo app Configurações. Esses tipos não constam do enum público `DISPLAYCONFIG_DEVICE_INFO_TYPE`; o caminho não é documentado pela Microsoft.
+2. Mapear o percentual absoluto do perfil para o passo relativo à recomendada do monitor, usando o LUID do adaptador e o source id do path da TV.
+3. Se o driver não responder ao caminho `device-info`, usar o fallback da D088 pelo registro e registrar `via=registry`; se o alvo não fechar, registrar `scale-clamped` e manter a escala que o Windows aplicou.
+4. O rollback restaura o passo relativo anterior do source. O restore da sessão não reverte a escala: a TV pode ficar na última escala aplicada como secundária.
+5. `scale-apply` registra `via`, percentual, efetivo e índice; o diagnóstico continua condicionado a `DiagnosticsEnabled`.
+
+**Consequências.** Em campo, 1080p/100% passou a 96 dpi e 4K/200% a 192 dpi, com `via=device-info`, sem `scale-clamped`. Não há dependência nova; o risco é o caminho não documentado mudar em uma atualização do Windows, coberto pelo fallback e pelo `scale-clamped`. O restore não devolve a escala da TV, que pode permanecer em 200% como secundária, sem efeito no monitor interno.
+
+**Limitação.** Escalas de 225% e 250% não são selecionáveis; os perfis aceitam 100, 125, 150, 175 e 200. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
+
+**Evidência.** Commit `3cbe6d4`; 475 testes (400 Core + 75 App) em Debug/Release, build 0/0 e smoke em 30/11/2026; campo em 19:42:00Z (1080p/100% = 96 dpi) e 19:43:32Z (4K/200% = 192 dpi), sem clamp, em `docs/p4-1.0.35-scale-revalidation-2026-11-30.md`. O parecer do review foi emitido sobre o estado documental `fabfc12`.
+
 ## Formato de nova decisão
 
 ```md

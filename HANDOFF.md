@@ -5,6 +5,8 @@
 **Versão:** `1.0.35` (candidato, 30/11/2026). A fonte de versão em
 `Directory.Build.props` aponta para 1.0.35.
 
+- **Referências de release:** produto no commit `3cbe6d4`; parecer do review
+  sobre o estado documental `fabfc12`; decisão de escala em D089.
 - **Gate atual, candidato 1.0.35:** 475 testes aprovados (75 App + 400 Core) em
   Debug e Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros,
   smoke 1020x780 pt/en com exit 0 no commit `3cbe6d4`; reexecutado pelo release
