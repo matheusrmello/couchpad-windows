@@ -183,13 +183,23 @@ public partial class MainWindowViewModel
     {
         TvScaleOptions.Clear();
         TvScaleOptions.Add(new TvScaleOption(null, _localization["display.tv_auto"]));
-        foreach (var percent in DisplayPreference.SupportedScalePercents)
+
+        var mode = SelectedTvMode?.Mode;
+        foreach (var percent in DisplayPreference.ScalePercentsFor(mode?.Width, mode?.Height))
         {
             TvScaleOptions.Add(new TvScaleOption(percent, string.Format(_localization["display.tv_scale_value"], percent)));
         }
 
-        SelectedTvScale = preferredPercent is { } preferred
-            ? TvScaleOptions.FirstOrDefault(option => option.Percent == preferred) ?? TvScaleOptions[0]
+        // Valor salvo fora da lista do modo atual (ex.: perfil 4K a 225 visto em
+        // 1080p) continua selecionado em vez de zerar o perfil.
+        if (preferredPercent is { } preferred &&
+            TvScaleOptions.All(option => option.Percent != preferred))
+        {
+            TvScaleOptions.Add(new TvScaleOption(preferred, string.Format(_localization["display.tv_scale_value"], preferred)));
+        }
+
+        SelectedTvScale = preferredPercent is { } value
+            ? TvScaleOptions.FirstOrDefault(option => option.Percent == value) ?? TvScaleOptions[0]
             : TvScaleOptions[0];
     }
 
@@ -223,8 +233,7 @@ public partial class MainWindowViewModel
             SelectedTvMode = match ?? TvModes.FirstOrDefault();
             _autoModeChosenByUser = false;
             RefreshTvRefreshOptions(profile.TvRefreshHz);
-            SelectedTvScale = TvScaleOptions.FirstOrDefault(option => option.Percent == profile.TvScalePercent)
-                ?? TvScaleOptions.FirstOrDefault();
+            RebuildTvScaleOptions(profile.TvScalePercent);
         }
         finally
         {
@@ -266,7 +275,7 @@ public partial class MainWindowViewModel
         SelectedTvMode = TvModes.FirstOrDefault(option => option.Mode is null);
         TvRefreshOptions.Clear();
         SelectedTvRefresh = null;
-        SelectedTvScale = TvScaleOptions.FirstOrDefault(option => option.Percent is null);
+        RebuildTvScaleOptions(null);
         _autoModeChosenByUser = false;
     }
 
@@ -284,6 +293,8 @@ public partial class MainWindowViewModel
         try
         {
             RefreshTvRefreshOptions(SelectedTvRefresh?.Hz);
+            // A lista de escalas depende da resolução: 4K acrescenta 225/250/300.
+            RebuildTvScaleOptions(SelectedTvScale?.Percent);
         }
         finally
         {

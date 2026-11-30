@@ -138,6 +138,38 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_then_load_roundtrips_scale_225()
+    {
+        var store = new JsonAppSettingsStore(SettingsPath);
+        var expected = new AppSettings
+        {
+            TvWidth = 3840,
+            TvHeight = 2160,
+            TvRefreshHz = 60,
+            TvScalePercent = 225,
+            ActiveProfileId = "padrao",
+            EnvironmentProfiles =
+            [
+                new EnvironmentProfile
+                {
+                    Id = "padrao",
+                    Name = "Padrao",
+                    TvWidth = 3840,
+                    TvHeight = 2160,
+                    TvRefreshHz = 60,
+                    TvScalePercent = 225,
+                },
+            ],
+        };
+
+        store.Save(expected);
+        var actual = store.Load();
+
+        Assert.Equal(225, actual.TvScalePercent);
+        Assert.Equal(225, Assert.Single(actual.EnvironmentProfiles!).TvScalePercent);
+    }
+
+    [Fact]
     public void Load_normalizes_invalid_tv_preference_to_auto()
     {
         Directory.CreateDirectory(_directory);

@@ -167,6 +167,32 @@ public sealed class PerMonitorDpiTests
     }
 
     [Fact]
+    public void Field_mapping_4k_at_225_percent_is_216_dpi()
+    {
+        // Novo requisito: 4K com 225% (recomendada 350% em 4K).
+        var info = ScaleInfo(recommended: 350, minRel: -8, maxRel: 3);
+
+        var step = PerMonitorDpi.RelativeStepFor(225, info);
+
+        Assert.Equal(-3, step);
+        Assert.Equal(225, PerMonitorDpi.PercentFor(step!.Value, info));
+        Assert.Equal(216, Dpi(PerMonitorDpi.PercentFor(step.Value, info)!.Value));
+    }
+
+    [Fact]
+    public void Field_mapping_4k_at_225_percent_with_recommended_300_is_216_dpi()
+    {
+        // Segunda leitura de campo: recomendada 300% em 4K.
+        var info = ScaleInfo(recommended: 300, minRel: -7, maxRel: 4);
+
+        var step = PerMonitorDpi.RelativeStepFor(225, info);
+
+        Assert.Equal(-2, step);
+        Assert.Equal(225, PerMonitorDpi.PercentFor(step!.Value, info));
+        Assert.Equal(216, Dpi(PerMonitorDpi.PercentFor(step.Value, info)!.Value));
+    }
+
+    [Fact]
     public void Relative_step_is_measured_from_the_recommended_scale()
     {
         var info = ScaleInfo(recommended: 175, minRel: -3, maxRel: 8);

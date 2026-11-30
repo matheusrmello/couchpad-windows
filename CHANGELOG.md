@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 1.0.36 (candidato)
+
+- Em 4K (3840x2160), o seletor de escala passa a oferecer 225%, 250% e 300%,
+  além de 100, 125, 150, 175 e 200%; 1080p continua com 100-200. Um valor salvo
+  fora da lista do modo atual é preservado ao alternar de resolução.
+- 225% é o alvo do perfil 4K. A aplicação continua pelo caminho não documentado
+  `DisplayConfigGetDeviceInfo/SetDeviceInfo` -3/-4, com fallback `via=registry`;
+  se o driver recusar 225%, o fallback fica em 200% e registra `scale-clamped`.
+- Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
+  o limite; instabilidade em 4K60 é limitação do cabo, não do app.
+- 486 testes (78 App + 408 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
+- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
+  do artefato. **Não instalado**; validação de campo e review pendentes; tag,
+  release e publicação paradas.
+
 ## 1.0.35 (candidato)
 
 - Aplica a escala do perfil pelo caminho usado pelo app Configurações:

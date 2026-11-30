@@ -141,6 +141,51 @@ public sealed class DisplayPreferenceSelectionTests
     }
 
     [Fact]
+    public void Scale_dropdown_for_1080p_stays_between_100_and_200()
+    {
+        var store = new FakeSettingsStore();
+        var vm = CreateViewModel(store, [new DisplayModeOption(1920, 1080, 60), new DisplayModeOption(3840, 2160, 60)]);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 1920 });
+
+        Assert.Equal([null, 100, 125, 150, 175, 200],
+            vm.TvScaleOptions.Select(option => option.Percent).ToArray());
+    }
+
+    [Fact]
+    public void Scale_dropdown_for_4k_adds_225_250_and_300()
+    {
+        var store = new FakeSettingsStore();
+        var vm = CreateViewModel(store, [new DisplayModeOption(1920, 1080, 60), new DisplayModeOption(3840, 2160, 60)]);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 3840 });
+
+        Assert.Equal([null, 100, 125, 150, 175, 200, 225, 250, 300],
+            vm.TvScaleOptions.Select(option => option.Percent).ToArray());
+
+        vm.SelectedTvScale = Assert.Single(vm.TvScaleOptions, option => option.Percent == 225);
+
+        Assert.Equal(225, store.Current.TvScalePercent);
+        Assert.Equal(225, vm.CurrentDisplayPreference.ScalePercent);
+    }
+
+    [Fact]
+    public void Switching_to_1080p_preserves_a_saved_4k_scale()
+    {
+        var store = new FakeSettingsStore();
+        var vm = CreateViewModel(store, [new DisplayModeOption(1920, 1080, 60), new DisplayModeOption(3840, 2160, 60)]);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 3840 });
+        vm.SelectedTvScale = Assert.Single(vm.TvScaleOptions, option => option.Percent == 225);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 1920 });
+
+        Assert.Equal(225, vm.SelectedTvScale!.Percent);
+        Assert.Equal(225, store.Current.TvScalePercent);
+        Assert.Equal(1920, store.Current.TvWidth);
+    }
+
+    [Fact]
     public void Environment_profile_option_roundtrip_preserves_the_display_preference()
     {
         var model = new EnvironmentProfile

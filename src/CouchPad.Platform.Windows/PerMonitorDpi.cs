@@ -16,6 +16,9 @@ public static class PerMonitorDpi
 {
     public const string SettingsPath = @"Control Panel\Desktop\PerMonitorSettings";
 
+    /// <summary>Maior escala representável no índice legado (DpiValue 4 = 200%).</summary>
+    public const int MaximumRegistryPercent = 200;
+
     private const string DesktopPath = @"Control Panel\Desktop";
     private const string DpiValueName = "DpiValue";
     private const string Win8DpiScalingName = "Win8DpiScaling";

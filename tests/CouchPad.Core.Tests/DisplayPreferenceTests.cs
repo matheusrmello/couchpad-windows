@@ -38,7 +38,7 @@ public sealed class DisplayPreferenceTests
     [Theory]
     [InlineData(99)]
     [InlineData(110)]
-    [InlineData(250)]
+    [InlineData(275)]
     public void Scale_outside_supported_set_is_invalid(int scalePercent) =>
         Assert.False(new DisplayPreference(null, null, null, scalePercent).IsValid);
 
@@ -70,11 +70,35 @@ public sealed class DisplayPreferenceTests
     [Theory]
     [InlineData(99)]
     [InlineData(110)]
-    [InlineData(250)]
-    public void Normalize_drops_scale_outside_100_to_200(int scalePercent) =>
+    [InlineData(275)]
+    public void Normalize_drops_unsupported_scale(int scalePercent) =>
         Assert.Null(new DisplayPreference(1920, 1080, 60, scalePercent).Normalize().ScalePercent);
+
+    [Theory]
+    [InlineData(225)]
+    [InlineData(250)]
+    [InlineData(300)]
+    public void Scale_from_225_to_300_is_valid_and_survives_normalization(int scalePercent)
+    {
+        var preference = new DisplayPreference(3840, 2160, 60, scalePercent);
+
+        Assert.True(preference.IsValid);
+        Assert.Equal(preference, preference.Normalize());
+    }
 
     [Fact]
     public void Supported_scale_percents_match_windows_set() =>
         Assert.Equal([100, 125, 150, 175, 200], DisplayPreference.SupportedScalePercents);
+
+    [Fact]
+    public void All_scale_percents_add_225_250_and_300_without_275() =>
+        Assert.Equal([100, 125, 150, 175, 200, 225, 250, 300], DisplayPreference.AllScalePercents);
+
+    [Fact]
+    public void Scale_percents_depend_on_the_4k_mode()
+    {
+        Assert.Equal(DisplayPreference.AllScalePercents, DisplayPreference.ScalePercentsFor(3840, 2160));
+        Assert.Equal(DisplayPreference.SupportedScalePercents, DisplayPreference.ScalePercentsFor(1920, 1080));
+        Assert.Equal(DisplayPreference.SupportedScalePercents, DisplayPreference.ScalePercentsFor(null, null));
+    }
 }

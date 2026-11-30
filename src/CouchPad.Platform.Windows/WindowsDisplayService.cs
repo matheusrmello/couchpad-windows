@@ -442,7 +442,10 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                                     }
                                     return percent;
                                 };
-                            scaleApplied = PerMonitorDpi.Apply(dpiKey, scale, out achievedScale, readEffective);
+                            // O índice legado só representa até 200%; acima disso o
+                            // fallback fica no teto e o scale-clamped reporta.
+                            scaleApplied = PerMonitorDpi.Apply(dpiKey,
+                                Math.Min(scale, PerMonitorDpi.MaximumRegistryPercent), out achievedScale, readEffective);
                         }
                         if (DiagnosticsEnabled)
                         {

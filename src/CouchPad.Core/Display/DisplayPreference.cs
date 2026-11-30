@@ -3,8 +3,22 @@ namespace CouchPad.Core.Display;
 /// <summary>Preferência de modo da TV; null = automático (Windows escolhe).</summary>
 public sealed record DisplayPreference(int? Width, int? Height, int? RefreshHz, int? ScalePercent)
 {
-    /// <summary>Escalas aceitas pelo Windows (%, inteiro).</summary>
+    /// <summary>Escalas oferecidas em qualquer modo (%, inteiro).</summary>
     public static IReadOnlyList<int> SupportedScalePercents { get; } = [100, 125, 150, 175, 200];
+
+    /// <summary>Escalas extras oferecidas quando o modo selecionado é 4K.</summary>
+    public static IReadOnlyList<int> UhdScalePercents { get; } = [225, 250, 300];
+
+    /// <summary>
+    /// Todas as escalas aceitas na validação e na normalização, para não zerar
+    /// um valor salvo que só não está na lista do modo atual.
+    /// </summary>
+    public static IReadOnlyList<int> AllScalePercents { get; } =
+        [100, 125, 150, 175, 200, 225, 250, 300];
+
+    /// <summary>Escalas oferecidas no seletor para a resolução informada.</summary>
+    public static IReadOnlyList<int> ScalePercentsFor(int? width, int? height) =>
+        width == 3840 && height == 2160 ? AllScalePercents : SupportedScalePercents;
 
     public static DisplayPreference Auto { get; } = new(null, null, null, null);
 
@@ -20,7 +34,7 @@ public sealed record DisplayPreference(int? Width, int? Height, int? RefreshHz, 
         Width is null or > 0 &&
         Height is null or > 0 &&
         RefreshHz is null or > 0 &&
-        (ScalePercent is not { } scale || SupportedScalePercents.Contains(scale));
+        (ScalePercent is not { } scale || AllScalePercents.Contains(scale));
 
     /// <summary>
     /// Descarta componentes inválidos (voltam para automático) sem lançar, para
@@ -33,7 +47,7 @@ public sealed record DisplayPreference(int? Width, int? Height, int? RefreshHz, 
             hasResolution ? Width : null,
             hasResolution ? Height : null,
             RefreshHz is > 0 ? RefreshHz : null,
-            ScalePercent is { } scale && SupportedScalePercents.Contains(scale) ? scale : null);
+            ScalePercent is { } scale && AllScalePercents.Contains(scale) ? scale : null);
     }
 }
 
