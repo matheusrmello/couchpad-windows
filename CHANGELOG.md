@@ -1,19 +1,21 @@
 # Histórico de versões
 
-## 1.0.38 (candidato)
+## 1.0.38 (em validação de campo)
 
 - O seletor de resolução da TV passa a oferecer apenas Full HD (1920x1080) e
   4K (3840x2160), além de Automático; 1280x720, 2560x1440, 2560x1080, 1920x1200
-  e outras resoluções saem do dropdown.
+  e outras resoluções saem do dropdown (D091).
 - Perfis antigos com resolução removida normalizam para Automático na carga e
-  não são regravados; o refresh é descartado junto e a escala é preservada.
+  não são regravados; o refresh é descartado junto e a escala é preservada. A
+  normalização vale para settings e perfis.
 - 4K60 segue como teto; HDR e resoluções acima de 4K60 ficam fora; o cabo atual é
   o limite.
 - 504 testes (81 App + 423 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
 - Instalador gerado de worktree limpo no commit `90ffb7e`, com product version
   `1.0.38+90ffb7e`: 84.352.473 bytes, SHA-256
   `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`.
-  **Não instalado, não publicado; review e campo pendentes.**
+  **Em validação de campo; não publicado**; review pendente. O registro do
+  instalador ainda aponta `installed=no` e `field_validation=pending`.
 
 ## 1.0.37 (validada em campo e publicada como pré-release)
 

@@ -515,6 +515,29 @@
 
 **Validação de campo (1.0.37).** Em 30/11/2026: 4K/225% = 216 dpi (`effective=225`, `via=device-info`, sem clamp); 1080p/100% = 96 dpi e dropdown 1080p em 100–200; dropdown 4K em 100–300. O caso 1920x1200+225% registrou `effective=200` e `scale-clamped`, com GDI em 192 dpi (200%), então o log bateu com a tela. O rollback com 7680x4320@60 devolveu o baseline AOC/TV, sem escrita de escala no source do AOC. A leitura -3 foi válida nesta rodada; o caminho inválido não foi exercitado em campo e fica coberto por testes/review. `field_validation=passed`; settings restaurado do backup `AA8725FA…`; baseline final AOC 1080p120/96, TV 4K/350, áudio no AOC. Status: validada em campo e publicada como pré-release `v1.0.37` em 30/11/2026.
 
+**Complemento (1.0.38).** A D091 restringe as resoluções da TV a Automático, 1920x1080 e 3840x2160; as listas de escala acima continuam valendo para 1080p e 4K.
+
+## D091 — Restrição de resolução da TV a Full HD e 4K
+
+**Data:** 2026-11-30
+
+**Autor:** couchpad-dev (dono do código). **Parecer:** couchpad-review.
+
+**Contexto.** O seletor de resolução da TV expunha modos fora do escopo suportado — 1280x720, 2560x1440, 2560x1080, 1920x1200 e outros. O produto tem teto 4K60 e o alvo de campo é 1080p e 4K; a lista ampla permitia perfis com modos que a TV ou o cabo não entregam de forma confiável.
+
+**Decisão.**
+1. O dropdown de resolução da TV oferece apenas Automático, 1920x1080 e 3840x2160. 1280x720, 2560x1440, 2560x1080, 1920x1200 e as demais resoluções saem da lista.
+2. As listas de taxa de atualização das duas resoluções são mantidas.
+3. As listas de escala são mantidas: 4K com 100–300 (100, 125, 150, 175, 200, 225, 250 e 300%) e 1080p com 100–200 (100, 125, 150, 175 e 200%); Automático segue 100–200 (D090).
+4. Um perfil salvo em resolução removida normaliza para Automático na carga: o modo antigo não é reaplicado e o valor salvo não é regravado.
+5. A normalização vale para settings e perfis; o refresh associado é descartado e a escala é preservada.
+
+**Consequências.** O seletor fica com três entradas e deixa de oferecer modos fora do escopo. Perfis antigos abrem em Automático sem reaplicar a resolução removida; como o valor salvo não é reescrito, a normalização se repete na carga até o usuário salvar uma opção suportada. 4K60 segue como teto; HDR e resoluções acima de 4K60 ficam fora; o cabo atual é o limite.
+
+**Limitação.** Perfis antigos não são migrados nem regravados; a resolução removida permanece no arquivo e é normalizada em memória a cada carga.
+
+**Evidência.** Implementação em `3ecb844`; 1.0.38 no commit `90ffb7e` com 504 testes (81 App + 423 Core), build Debug/Release 0/0, smoke 1020x780 pt/en e filtro de escala 4/4; instalador 1.0.38 de 84.352.473 bytes, SHA-256 `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`. Em validação de campo; não publicada.
+
 ## Formato de nova decisão
 
 ```md
