@@ -505,9 +505,11 @@
 
 **Consequências.** 225/250/300 só são selecionáveis no 4K; 1080p e Automático mantêm 100–200. A escala de 225% no 4K depende do caminho `device-info`; o fallback por registro não entrega acima de 200% e fica registrado como `scale-clamped`. O restore mantém a escala aplicada como secundária, sem efeito no AOC.
 
-**Limitação.** O alvo 4K/225% = 216 dpi ainda não foi observado em campo; a validação de 225/250/300 está pendente. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
+**Validação de campo.** Em 30/11/2026, o alvo 4K/225% foi medido em **216 dpi** (`effective=225`, `via=device-info`, sem `scale-clamped`), o dropdown 4K mostrou 100–300 com 225/250/300 e o dropdown 1080p ficou em 100–200. O rollback com 7680x4320@60 falhou como esperado, usou `0x060/0x0A0` e devolveu o baseline AOC/TV idêntico, sem escrita de escala no source do AOC. O registro do instalador ficou `field_validation=passed` com ressalvas; o settings foi restaurado do backup `AA8725FA…`.
 
-**Evidência.** 1.0.36 no commit `fe15970`: 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke. Validação de campo pendente.
+**Limitação.** A leitura `DisplayConfigGetDeviceInfo` -3 pode devolver `cur` inválido (`1234568` observado) e o `effective` registrado pode divergir do GDI (200 no log contra 100 medido em 1920x1200); é o follow-up #3. HDR e modos acima de 4K60 ficam fora; 4K60 é o teto e o cabo atual é o limite.
+
+**Evidência.** 1.0.36 no commit `fe15970`: 486 testes (78 App + 408 Core) em Debug/Release, build 0/0 e smoke; campo em `docs/p4-1.0.36-validation-2026-11-30.md`. Validada em campo, retida para a correção do follow-up #3, não publicada.
 
 ## Formato de nova decisão
 

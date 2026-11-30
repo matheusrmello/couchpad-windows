@@ -1,16 +1,19 @@
 # Histórico de versões
 
-## 1.0.36 (em validação de campo)
+## 1.0.36 (validada em campo, retida para correção do #3)
 
 - Em 4K (3840x2160), o seletor de escala passa a oferecer 100, 125, 150, 175,
   200, 225, 250 e 300%; 1080p e o modo Automático continuam com 100–200. Perfis
   antigos de 100–200 ficam inalterados; um valor salvo fora da lista do modo
-  atual é preservado ao alternar de resolução (D090).
-- 225% é o alvo do perfil 4K; no alvo, 4K/225% corresponde a 216 dpi. A
-  aplicação continua pelo caminho não documentado
-  `DisplayConfigGetDeviceInfo/SetDeviceInfo` -3/-4, com fallback `via=registry`;
-  se o driver recusar, o fallback clampa 225/250/300 em 200% e registra
-  `scale-clamped`.
+  atual é preservado ao alternar de resolução (D090). Em campo, 1080p/100%
+  entregou 96 dpi e o dropdown 1080p ficou em 100–200.
+- 225% é o alvo do perfil 4K; em campo, 4K/225% entregou **216 dpi**
+  (`effective=225`, `via=device-info`, sem `scale-clamped`). A aplicação continua
+  pelo caminho não documentado `DisplayConfigGetDeviceInfo/SetDeviceInfo` -3/-4,
+  com fallback `via=registry`; se o driver recusar, o fallback clampa
+  225/250/300 em 200% e registra `scale-clamped`.
+- O rollback com 7680x4320@60 falhou como esperado, usou `0x060/0x0A0` e deixou
+  o baseline AOC/TV idêntico, sem escrita de escala no source do AOC.
 - O 200% é evidência histórica da 1.0.35. Na 1.0.36, o restore deixa a TV na
   escala aplicada (225% no alvo 4K), não em 200%.
 - Escopo máximo: 4K60. HDR e resoluções acima de 4K60 ficam fora. O cabo atual é
@@ -19,9 +22,13 @@
 - Instalador gerado de worktree limpo no commit `fe15970`, com product version
   `1.0.36+fe15970`: 84.353.584 bytes, SHA-256
   `11A17D9689ED56CA545E2D806DED2C909F4A1E51C60470F6138F895435CD242C`.
-  **Em validação de campo; não publicado**; tag, release e publicação não
-  emitidas. O registro do instalador ainda aponta `installed=no` e
-  `field_validation=pending`.
+  **Instalado e validado em campo; retido para a correção do follow-up #3, não
+  publicado.** O registro do instalador ficou `field_validation=passed` com
+  ressalvas, e o settings foi restaurado do backup `AA8725FA…`.
+- Ressalva: a leitura `DisplayConfigGetDeviceInfo` -3 pode devolver `cur`
+  inválido (`1234568` observado) e o `effective` pode divergir do GDI (200 no log
+  contra 100 medido em 1920x1200); é o follow-up #3, a ser corrigido antes da
+  publicação.
 
 ## 1.0.35 (candidato)
 
