@@ -12,7 +12,12 @@
   isso, o modo pode ser recusado ou não anunciado.
 - Limitação conhecida: escalas de 225% e 250% não são selecionáveis; os perfis
   aceitam 100, 125, 150, 175 e 200%.
-- 471 testes (75 App + 396 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
+- 471 testes (75 App + 396 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en
+  no commit `7867687`.
+- Instalador gerado de worktree limpo no commit `7867687`, com product version
+  `1.0.34+7867687`: 84.345.120 bytes, SHA-256
+  `787DFF3492D0F42B7A630F7F58E099A21E7D68D03F39BBCD34308BC067E06ABD`.
+  **Não instalado**; a validação de campo da escala na TV é o próximo passo.
 
 ## 1.0.33 (candidato)
 

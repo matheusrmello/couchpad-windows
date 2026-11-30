@@ -7,8 +7,8 @@
 
 - **Gate atual, candidato 1.0.34:** 471 testes aprovados (75 App + 396 Core) em
   Debug e Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros,
-  smoke 1020x780 pt/en com exit 0; reexecutado pelo release em 30/11/2026.
-  Gates anteriores: 463 em `e948c12`, 462, 460 e 457.
+  smoke 1020x780 pt/en com exit 0 no commit `7867687`; reexecutado pelo release
+  em 30/11/2026. Gates anteriores: 463 em `e948c12`, 462, 460 e 457.
 - **M1 fechado:** caso negativo da theory do gate de rescue com `Committed` e
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
@@ -22,10 +22,12 @@
   96 dpi e 4K/200% = 192 dpi; se `scale-clamped` ou efetivo nulo, a nota vira
   limitação. Limitação: 225% e 250% não são selecionáveis; perfis aceitam
   100/125/150/175/200. 4K60 depende de cabo HDMI de 18 Gbps.
-- **Instalador 1.0.34:** será gerado de worktree limpo no commit de release,
-  com product version `1.0.34+<commit>`, e **não será instalado**; o hardware
-  revalida a escala na TV antes de qualquer publicação. Nome, bytes e SHA-256
-  entram em `artifacts/installer-1.0.34/` e neste handoff depois do build.
+- **Instalador 1.0.34 (gerado, NÃO instalado):**
+  `artifacts/installer-1.0.34/3202e76376fa4f0098b54ff89390c33f/output/CouchPad-Setup-1.0.34-win-x64.exe`
+  (84.345.120 bytes, SHA-256
+  `787DFF3492D0F42B7A630F7F58E099A21E7D68D03F39BBCD34308BC067E06ABD`), gerado
+  de worktree limpo no commit `7867687`, product version `1.0.34+7867687`.
+  O hardware revalida a escala na TV antes de qualquer publicação.
 - **Instalado no momento:** `1.0.33+e948c12` (exe `BDE6D0FF...`, instalador de
   84.371.226 bytes, SHA-256 `25326DED...D573`), App/rescue `1.0.33.0`,
   instalado em 27/11/2026. Este build tem a escala relativa defeituosa e fica
@@ -45,10 +47,10 @@
 - **Desconhecido:** resultado de campo da escala (1080p/100% = 96 dpi e
   4K/200% = 192 dpi) e da topologia na TV; o 4K60 depende de cabo de 18 Gbps.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 471 testes nas duas
-  configurações e smoke exit 0 em 30/11/2026; o instalador 1.0.34 ainda não
-  existia quando este estado foi escrito.
+  configurações e smoke exit 0 em 30/11/2026, no commit `7867687`; instalador
+  1.0.34 gerado e não instalado.
 
-**1.0.34 (candidato, 30/11/2026):** correção da escala de DPI em malha fechada (mede `GetDpiForMonitor`, ajusta `DpiValue` até o percentual absoluto e registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke. 4K60 condicional a cabo de 18 Gbps; instalador ainda não gerado; validação de campo pendente.
+**1.0.34 (candidato, 30/11/2026):** correção da escala de DPI em malha fechada (mede `GetDpiForMonitor`, ajusta `DpiValue` até o percentual absoluto e registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke no commit `7867687`. 4K60 condicional a cabo de 18 Gbps; instalador gerado (84.345.120 bytes, SHA-256 `787DFF...6ABD`) e não instalado; validação de campo pendente.
 
 **1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 463 testes (75 App + 388 Core) no commit `e948c12`, build 0/0 e smoke 1020×780 pt/en. Instalador gerado de worktree limpo em `e948c12` (84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), ainda **não instalado**; o instalado segue o de `9c68bf8` até a recuperação assistida liberar a tela. Validação na TV pendente.
 
