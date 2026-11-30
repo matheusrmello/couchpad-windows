@@ -392,6 +392,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             }
 
             string? gdiDeviceName = null;
+            int? achievedScale = null;
             DisplayState? after = null;
             var useSuppliedTopology = false;
             DisplayTransaction.Execute(
@@ -404,13 +405,41 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised);
                     if (scalePercent is { } scale && dpiKey is not null)
                     {
-                        var scaleApplied = PerMonitorDpi.Apply(dpiKey, scale);
+                        // DpiValue é um índice cujo significado depende da escala
+                        // recomendada do monitor, então o valor gravado não prova
+                        // o resultado: mede a escala efetiva e ajusta até fechar.
+                        var scaleDevice = gdiDeviceName;
+                        if (string.IsNullOrEmpty(scaleDevice) && _changeModeOverride is null)
+                            scaleDevice = TryResolveAttachedGdiDeviceName();
+                        Func<int?>? readEffective = string.IsNullOrEmpty(scaleDevice)
+                            ? null
+                            : () =>
+                            {
+                                var percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                if (percent is null)
+                                {
+                                    // A topologia pode renumerar o DISPLAYn: re-resolve.
+                                    scaleDevice = TryResolveAttachedGdiDeviceName() ?? scaleDevice;
+                                    percent = PerMonitorDpi.ReadEffectivePercent(scaleDevice);
+                                }
+                                return percent;
+                            };
+                        var scaleApplied = PerMonitorDpi.Apply(dpiKey, scale, out achievedScale, readEffective);
                         if (DiagnosticsEnabled)
+                        {
                             DisplayDiagnostics.Write("scale-apply",
                                 ("mode", mode.ToString()),
                                 ("percent", scale),
+                                ("effective", achievedScale),
+                                ("index", PerMonitorDpi.ReadDpiValue(dpiKey)),
                                 ("previousDpiValue", previousDpi),
                                 ("result", scaleApplied));
+                            if (scaleApplied && achievedScale is { } effective && effective != scale)
+                                DisplayDiagnostics.Write("scale-clamped",
+                                    ("mode", mode.ToString()),
+                                    ("percent", scale),
+                                    ("effective", effective));
+                        }
                         if (!scaleApplied)
                             throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "Failed to apply the TV display scale.");
                     }
@@ -419,7 +448,11 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 {
                     after = WaitForTopology(mode, cancellationToken);
                     if (requestedMode is not null && _changeModeOverride is null) VerifyDisplayMode(gdiDeviceName!, requestedMode);
-                    if (scalePercent is { } expectedScale && dpiKey is not null && PerMonitorDpi.ReadPercent(dpiKey) != expectedScale)
+                    // Com a malha fechada a escala já foi medida no apply; a
+                    // checagem do índice gravado fica só como fallback quando
+                    // não houve como medir a escala efetiva.
+                    if (scalePercent is { } expectedScale && dpiKey is not null && achievedScale is null &&
+                        PerMonitorDpi.ReadPercent(dpiKey) != expectedScale)
                         throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "TV display scale verification failed.");
                     EnsureMutationAllowed();
                 },

@@ -1,66 +1,54 @@
 # CouchPad Windows — Handoff e Bootstrap
 
-## Estado vigente — 27/11/2026
+## Estado vigente — 30/11/2026
 
-**Versão:** `1.0.33` (candidato, 25/11/2026). A fonte de versão em
-`Directory.Build.props` aponta para 1.0.33.
+**Versão:** `1.0.34` (candidato, 30/11/2026). A fonte de versão em
+`Directory.Build.props` aponta para 1.0.34.
 
-- **Gate atual em 27/11/2026, commit `e948c12` (relatado pelo lead; não
-  reexecutado nesta atualização):** 463 testes aprovados (75 App + 388 Core),
-  build Debug 0 avisos/0 erros e Release 0 avisos/0 erros. Gates anteriores:
-  462 (75 App + 387 Core), 460 (HEAD `b16812b` com o teste do M1) e 457 (75 App +
-  382 Core, antes do M1). O escopo da mudança é de 11 arquivos: 8 modificados +
-  `DisplayDiagnostics.cs`, `DisplayCallTestHelpers.cs` e
-  `DisplayTopologyApplyFallbackTests.cs`.
+- **Gate atual, candidato 1.0.34:** 471 testes aprovados (75 App + 396 Core) em
+  Debug e Release, build Debug 0 avisos/0 erros e Release 0 avisos/0 erros,
+  smoke 1020x780 pt/en com exit 0; reexecutado pelo release em 30/11/2026.
+  Gates anteriores: 463 em `e948c12`, 462, 460 e 457.
 - **M1 fechado:** caso negativo da theory do gate de rescue com `Committed` e
   `Aborted`, apenas `validate` na lista nativa,
   `RescueDecisionUncertainException` e decisão inalterada. A mutação do gate
   agora falha.
-- **Correção de escala (D088):** a identidade de DPI vem do EDID (serial string
-  0xFF, serial number em decimal e, por último, o nome do monitor); antes o
-  prefixo saía `SAM7167SAMSUNG` e a chave de DPI não era achada, deixando a TV
-  no 250% recomendado do Windows sem evento de escala. `FindKey` exige prefixo
-  seguido de `_` e recusa quando há mais de uma chave correspondente, com motivo
-  `dpi-key-ambiguous`; o App registra `scale-skip` com motivo e `scale-apply` com
-  percentual e resultado, e o diagnóstico só sai com `DiagnosticsEnabled`
-  ligado (o seam de teste não escreve no log real). Limitação: mapping/lista não
-  representam 225 e 250; perfis só aceitam 100/125/150/175/200.
-- **Instalador 1.0.33 de `e948c12` (artefato do release, NÃO instalado):**
-  existe em
-  `artifacts/installer-1.0.33/e7fb034e29194703a7e45a6691a9628b/output/CouchPad-Setup-1.0.33-win-x64.exe`
-  (84.371.226 bytes, SHA-256
-  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), gerado
-  de worktree limpo no commit `e948c12`, product version `1.0.33+e948c12`.
-  Tamanho, SHA-256 e commit conferem com `install-record-1.0.33.txt` e com o
-  `.sha256` no mesmo diretório, que registram `installed=no`.
-- **Instalado no momento:** segue o build de `9c68bf8`
-  (`artifacts/installer-1.0.33/e8fe5285bb4049768a478e356a9f95ad/output/`, 84.340.703
-  bytes, SHA-256
-  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`, App/rescue
-  `1.0.33.0`, product version `1.0.33+9c68bf8`, instalado em 27/11 16:49). Está
-  superseded e será substituído pelo de `e948c12` quando a recuperação assistida
-  liberar a tela.
-- **Instalador de 17:03 (superseded):**
-  `artifacts/installer-1.0.33/f6a034b9.../output/CouchPad-Setup-1.0.33-win-x64.exe`,
-  84.366.565 bytes, sem registro de instalação.
-- **Instalador de 25/11 (superseded):**
-  `artifacts/installer-1.0.33/881a167c90494fb9bc969abce0c03216/output/CouchPad-Setup-1.0.33-win-x64.exe`
-  (80,4 MB, 25/11/2026 15:49, SHA-256
-  `E0EA0CE0292BD04DF5C088723B799DCD4A3D43BB206B842880F829C87855D493`),
-  instalado às 15:51 com App/rescue 1.0.33.0. Não contém os 11 arquivos.
+- **Correção de escala (1.0.34, sobre D088):** a identidade de DPI continua vindo
+  do EDID (serial string 0xFF, serial number em decimal e, por último, o nome do
+  monitor), e o apply agora mede a escala efetiva com `GetDpiForMonitor`, ajusta
+  o índice `DpiValue` até fechar no percentual pedido e registra `scale-apply`
+  com percentual, efetivo e índice. Quando o alvo não é alcançável, registra
+  `scale-clamped` e mantém o valor mais próximo. Critério de campo: 1080p/100% =
+  96 dpi e 4K/200% = 192 dpi; se `scale-clamped` ou efetivo nulo, a nota vira
+  limitação. Limitação: 225% e 250% não são selecionáveis; perfis aceitam
+  100/125/150/175/200. 4K60 depende de cabo HDMI de 18 Gbps.
+- **Instalador 1.0.34:** será gerado de worktree limpo no commit de release,
+  com product version `1.0.34+<commit>`, e **não será instalado**; o hardware
+  revalida a escala na TV antes de qualquer publicação. Nome, bytes e SHA-256
+  entram em `artifacts/installer-1.0.34/` e neste handoff depois do build.
+- **Instalado no momento:** `1.0.33+e948c12` (exe `BDE6D0FF...`, instalador de
+  84.371.226 bytes, SHA-256 `25326DED...D573`), App/rescue `1.0.33.0`,
+  instalado em 27/11/2026. Este build tem a escala relativa defeituosa e fica
+  superseded pelo 1.0.34.
+- **Superseded:** instalador de `9c68bf8` (84.340.703 bytes, SHA-256
+  `BF189F18...6F8DBD`), build de 17:03 (84.366.565 bytes) e instalador de
+  25/11 (SHA-256 `E0EA0C...D493`); nenhum será publicado.
 - **Fora do escopo:** `analysis/shiftpad-2.2.0/ShiftPad-Setup-2.2.0.exe` está
   vazio (0 byte), não é do projeto e não entra no commit.
-- **Conteúdo da 1.0.33 na árvore atual:** ativação por flags de topologia do
-  Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do
-  snapshot ativo com mode records, fallback de `InternalOnly` restrito ao
-  monitor interno, diagnóstico JSONL local e verificação com estabilização
-  (D086).
-- **Publicação:** nenhuma release 1.0.33. A última release pública é a
-  `v1.0.10` (pré-release, 13/11/2026), confirmada no GitHub.
-- **Desconhecido:** resultado da ativação real na TV com o instalador de `e948c12`
-  e se o falso negativo de topologia ainda ocorre com outra TV ou cabo.
-- **Não verificado nesta atualização:** não reexecutei build, testes ou smoke;
-  os números acima são o relato do lead.
+- **Conteúdo do candidato:** ativação por flags de topologia do Windows com
+  fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo
+  com mode records, fallback de `InternalOnly` restrito ao monitor interno,
+  diagnóstico JSONL local, verificação com estabilização (D086) e a correção de
+  escala em malha fechada (1.0.34).
+- **Publicação:** nenhuma release 1.0.34. A última release pública é a `v1.0.10`
+  (pré-release, 13/11/2026), confirmada no GitHub.
+- **Desconhecido:** resultado de campo da escala (1080p/100% = 96 dpi e
+  4K/200% = 192 dpi) e da topologia na TV; o 4K60 depende de cabo de 18 Gbps.
+- **Verificado nesta atualização:** build Debug/Release 0/0, 471 testes nas duas
+  configurações e smoke exit 0 em 30/11/2026; o instalador 1.0.34 ainda não
+  existia quando este estado foi escrito.
+
+**1.0.34 (candidato, 30/11/2026):** correção da escala de DPI em malha fechada (mede `GetDpiForMonitor`, ajusta `DpiValue` até o percentual absoluto e registra `scale-apply`/`scale-clamped`), sobre a ativação por flags e o diagnóstico da 1.0.33. 471 testes (75 App + 396 Core) em Debug/Release, build 0/0 e smoke. 4K60 condicional a cabo de 18 Gbps; instalador ainda não gerado; validação de campo pendente.
 
 **1.0.33 (candidato, 25/11/2026; árvore atual em 27/11/2026):** ativação por flags de topologia do Windows com fallback fornecido só em 31/50/87 (D087), proposta derivada do snapshot ativo, fallback de InternalOnly restrito ao monitor interno e diagnóstico JSONL local; mantém a verificação com estabilização (D086). 463 testes (75 App + 388 Core) no commit `e948c12`, build 0/0 e smoke 1020×780 pt/en. Instalador gerado de worktree limpo em `e948c12` (84.371.226 bytes, SHA-256 `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`), ainda **não instalado**; o instalado segue o de `9c68bf8` até a recuperação assistida liberar a tela. Validação na TV pendente.
 

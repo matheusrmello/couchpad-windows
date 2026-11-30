@@ -38,4 +38,136 @@ public sealed class PerMonitorDpiTests
     [InlineData(5)]
     public void FromDpiValue_rejects_out_of_range_values(int value) =>
         Assert.Null(PerMonitorDpi.FromDpiValue(value));
+
+    [Fact]
+    public void Closed_loop_reaches_an_absolute_mapping()
+    {
+        var store = new FakeDpi(0, index => index < 0 ? 100 : 100 + (25 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(200, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(200, achieved);
+        Assert.Equal(4, store.Index);
+        Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_compensates_a_mapping_relative_to_the_recommended_scale()
+    {
+        // Caso medido na TV: índice 0 = 150% e +25 por índice.
+        var store = new FakeDpi(0, index => index < 0 ? 150 : 150 + (25 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(200, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(200, achieved);
+        Assert.Equal(2, store.Index);
+        Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_keeps_a_scale_that_already_matches()
+    {
+        var store = new FakeDpi(2, index => index < 0 ? 150 : 150 + (25 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(200, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(200, achieved);
+        Assert.Equal(0, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_reaches_100_through_the_recommended_scale()
+    {
+        // Recomendada = 100%: índice 0 já vale 150, então só o -1 chega em 100.
+        var store = new FakeDpi(0, index => index < 0 ? 100 : 150 + (25 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(100, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(100, achieved);
+        Assert.Equal(-1, store.Index);
+        Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_reports_the_closest_scale_when_the_target_is_unreachable()
+    {
+        // Nem a recomendada nem o índice 0 chegam abaixo de 150.
+        var store = new FakeDpi(0, index => index < 0 ? 150 : 150 + (25 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(100, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(150, achieved);
+        Assert.Equal(0, store.Index);
+        Assert.Equal(2, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_scans_when_the_linear_prediction_is_wrong()
+    {
+        var store = new FakeDpi(0, index => index < 0 ? 100 : 100 + (50 * index));
+
+        Assert.True(PerMonitorDpi.ApplyCore(200, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(200, achieved);
+        Assert.Equal(2, store.Index);
+        Assert.Equal(3, store.Writes);
+    }
+
+    [Fact]
+    public void Closed_loop_returns_false_when_the_write_fails()
+    {
+        var store = new FakeDpi(0, index => index < 0 ? 150 : 150 + (25 * index)) { FailWrites = true };
+
+        Assert.False(PerMonitorDpi.ApplyCore(200, store.ReadIndex, store.Write, store.ReadEffective,
+            TimeSpan.Zero, out _));
+    }
+
+    [Fact]
+    public void Without_a_reader_the_nominal_index_is_written_once()
+    {
+        var writes = new List<int>();
+
+        Assert.True(PerMonitorDpi.ApplyCore(200, () => 0,
+            index => { writes.Add(index); return true; }, null, TimeSpan.Zero, out var achieved));
+
+        Assert.Equal(new[] { 4 }, writes);
+        Assert.Null(achieved);
+    }
+
+    private sealed class FakeDpi
+    {
+        private readonly Func<int, int> _percent;
+
+        public FakeDpi(int index, Func<int, int> percent)
+        {
+            Index = index;
+            _percent = percent;
+        }
+
+        public int Index { get; private set; }
+
+        public int Writes { get; private set; }
+
+        public bool FailWrites { get; init; }
+
+        public int? ReadIndex() => Index;
+
+        public bool Write(int index)
+        {
+            if (FailWrites)
+                return false;
+
+            Index = index;
+            Writes++;
+            return true;
+        }
+
+        public int? ReadEffective() => _percent(Index);
+    }
 }

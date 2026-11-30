@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 1.0.34 (candidato)
+
+- Corrige a escala de DPI do perfil para aplicar o percentual absoluto escolhido,
+  considerando a escala recomendada do monitor: 100% em 1080p resulta em 96 dpi
+  e 200% em 4K resulta em 192 dpi nesta TV. O apply mede a escala efetiva com
+  `GetDpiForMonitor`, ajusta o índice até fechar e registra `scale-apply` com o
+  percentual, o efetivo e o índice; quando o alvo não é alcançável, registra
+  `scale-clamped` e mantém o valor mais próximo.
+- 4K60 depende de cabo HDMI de 18 Gbps (HDMI 2.0) e de a TV aceitar o modo; sem
+  isso, o modo pode ser recusado ou não anunciado.
+- Limitação conhecida: escalas de 225% e 250% não são selecionáveis; os perfis
+  aceitam 100, 125, 150, 175 e 200%.
+- 471 testes (75 App + 396 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
+
 ## 1.0.33 (candidato)
 
 - Ativa a topologia pela primitiva do Windows (flags de topologia, equivalente ao Win+P), com fallback para a configuração fornecida apenas nos códigos 31, 50 e 87; outros códigos são falha real (D087).
