@@ -10,8 +10,10 @@
 - 4K60 segue como teto; HDR e resoluções acima de 4K60 ficam fora; o cabo atual é
   o limite.
 - 504 testes (81 App + 423 Core), build Debug/Release 0/0 e smoke 1020x780 pt/en.
-- Instalador gerado de worktree limpo após o gate; bytes e SHA-256 no registro
-  do artefato. **Não instalado, não publicado; review e campo pendentes.**
+- Instalador gerado de worktree limpo no commit `90ffb7e`, com product version
+  `1.0.38+90ffb7e`: 84.352.473 bytes, SHA-256
+  `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`.
+  **Não instalado, não publicado; review e campo pendentes.**
 
 ## 1.0.37 (validada em campo e publicada como pré-release)
 

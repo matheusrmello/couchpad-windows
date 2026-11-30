@@ -46,8 +46,12 @@
   2560x1080, 1920x1200 e outras saem do dropdown. Perfis antigos com resolução
   removida normalizam para Automático na carga e não são regravados; o refresh é
   descartado junto e a escala é preservada.
-- **Instalador 1.0.38:** será gerado de worktree limpo e **não será instalado**;
-  review e campo pendentes.
+- **Instalador 1.0.38 (gerado, retido):**
+  `artifacts/installer-1.0.38/4cc96dde4b354fa1bda7af1c82d51a3d/output/CouchPad-Setup-1.0.38-win-x64.exe`
+  (84.352.473 bytes, SHA-256
+  `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`), gerado
+  de worktree limpo no commit `90ffb7e`, product version `1.0.38+90ffb7e`.
+  **Não instalar, publicar ou liberar para o hardware** até review e campo.
 - **Instalação registrada:** `1.0.37+dfaac86` (App/rescue `1.0.37.0`), instalado
   e publicado como pré-release; 1.0.36 segue retida. O 1.0.38 ainda não foi
   instalado.
@@ -72,9 +76,10 @@
   fallback clampa em 200% e registra `scale-clamped`.
 - **Verificado nesta atualização:** build Debug/Release 0/0, 504 testes nas duas
   configurações (81 App + 423 Core), smoke exit 0 e filtro de escala 4/4 em
-  30/11/2026; instalador 1.0.38 gerado e não instalado; review e campo pendentes.
+  30/11/2026 no commit `90ffb7e`; instalador 1.0.38 gerado e retido; review e
+  campo pendentes.
 
-**1.0.38 (candidato, 30/11/2026):** limita o seletor de resolução da TV a Full HD (1920x1080) e 4K (3840x2160), além de Automático; resoluções removidas (720p, 1440p, 2560x1080, 1920x1200) saem do dropdown. Perfis antigos normalizam para Automático na carga e não são regravados; refresh é descartado junto e escala preservada. 504 testes (81 App + 423 Core) em Debug/Release, build 0/0, smoke e filtro de escala 4/4; instalador pendente; não publicado.
+**1.0.38 (candidato, 30/11/2026):** limita o seletor de resolução da TV a Full HD (1920x1080) e 4K (3840x2160), além de Automático; resoluções removidas (720p, 1440p, 2560x1080, 1920x1200) saem do dropdown. Perfis antigos normalizam para Automático na carga e não são regravados; refresh é descartado junto e escala preservada. 504 testes (81 App + 423 Core) em Debug/Release, build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador gerado (84.352.473 bytes, SHA-256 `4AC4...60EE`) e retido; não publicado.
 
 **1.0.37 (validada em campo e publicada como pré-release, 30/11/2026):** corrige o follow-up #3 — leitura -3 com `cur` inválido vira desconhecida, a escrita -4 é tentada e confirmada pelo device-info ou GDI; sem confirmação independente, registra `scale-unverified` e não assume o alvo. Campo: 4K/225% = 216 dpi e 1080p/100% = 96 dpi; 1920x1200+225% registrou effective=200 e scale-clamped, com GDI 192 dpi (200%), sem o falso “200 com 100”; rollback 8K devolveu o baseline AOC/TV. A leitura -3 foi válida nesta rodada; o caminho inválido ficou coberto por testes/review. 493 testes (78 App + 415 Core) em Debug/Release, build 0/0 e smoke no commit `dfaac86`; instalador gerado (84.356.007 bytes, SHA-256 `32C4...EADA`), instalado e validado em campo; settings restaurado do backup `AA8725FA…`; publicado como pré-release em 30/11/2026.
 
@@ -854,7 +859,7 @@ separados.
 | P6 rescue/tray | Codex | aceita em 13/11/2026 | Bandeja, logon com e sem journal, recuperação assistida e autostart validados. As duas tarefas retornaram 0 no logon final. Build 0/0, 259 testes, smoke e testes de processo passaram. Tag `v0.6.0-hardware`. Handoff P7a em `docs/handoff-codex-to-deepseek.md`. |
 | P7a docs/a11y | DeepSeek | **aceita** | A11y/i18n/UIAutomation, 6 capturas 0.6.0, README/notas; aceite do usuário em 13/11/2026; Narrator/NVDA manual pendente; ver seção P7a |
 | P7b corrections/release | Codex | aceita pelo usuário | Instalador autocontido, primeiro uso, bandeja, autostart, reinstalação e remoção em conta padrão. Build Debug/Release 0/0, 259 testes por configuração e smoke. Tag `v1.0.0`. Ver `docs/install-validation.md` e D066–D067. |
-| Pós-1.0.0 (1.0.21–1.0.38) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090), correção do follow-up #3 (1.0.37) e filtro de resolução Full HD/4K (1.0.38). 504 testes no 1.0.38 (81 App + 423 Core), build 0/0, smoke e filtro de escala 4/4; instalador 1.0.38 pendente; 1.0.37 segue publicado como pré-release; 1.0.36 segue retida; review e campo da 1.0.38 pendentes. |
+| Pós-1.0.0 (1.0.21–1.0.38) | OpenCode | **candidato em validação** | Modo/escala da TV (D082), shell masonry (1.0.24), correções de display/áudio (D084–D085), estabilização da topologia (D086), ativação por flags com fallback (D087), identidade de DPI pelo EDID (D088), escala pelo source via DisplayConfig -3/-4 (D089), escalas por resolução no 4K (D090), correção do follow-up #3 (1.0.37) e filtro de resolução Full HD/4K (1.0.38). 504 testes no 1.0.38 (81 App + 423 Core), build 0/0, smoke e filtro de escala 4/4 no commit `90ffb7e`; instalador 1.0.38 gerado (84.352.473 bytes, SHA-256 `4AC4...60EE`) e retido; 1.0.37 segue publicado como pré-release; 1.0.36 segue retida; review e campo da 1.0.38 pendentes. |
 
 ---
 
