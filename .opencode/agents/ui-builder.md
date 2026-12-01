@@ -27,7 +27,7 @@ Implementar o shell e os componentes conforme `couchpad-ui` (mecânica) e
 
 - Header, cards, sidebar, footer.
 - `Card`, `CardHeader`, `StatusDot`, `StatusRow`, `ToggleSwitch`, `Select`,
-  `IconButton`, `KeyChip`, `PathPicker`, `Pill`, `FooterLink`, `ConfirmDialog`.
+  `IconButton`, `PathPicker`, `Pill`, `FooterLink`, `ConfirmDialog`.
 - Estados: normal, hover, pressed, focus-visible, disabled, loading, error.
 - Layout responsivo em 3 breakpoints.
 - Strings via i18n.

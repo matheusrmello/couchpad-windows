@@ -6,7 +6,7 @@
 |---|---|---|
 | `CouchPad.Background` | `#0A0A0B` | fundo da janela |
 | `CouchPad.Surface` | `#17181A` | fundo de card |
-| `CouchPad.SurfaceRaised` | `#1F2023` | controles, selects, chips |
+| `CouchPad.SurfaceRaised` | `#1F2023` | controles e selects |
 | `CouchPad.Border` | `#2A2B2F` | borda de card e divisor |
 | `CouchPad.BorderStrong` | `#3A3B40` | foco/hover de borda |
 | `CouchPad.TextPrimary` | `#F2F3F5` | títulos e valores |
@@ -30,7 +30,7 @@
 | `CouchPad.Font.Body` | 13/18 | Regular | texto geral |
 | `CouchPad.Font.BodyStrong` | 13/18 | SemiBold | valores |
 | `CouchPad.Font.Caption` | 11/14 | Regular | ajuda/legenda |
-| `CouchPad.Font.Mono` | 12/16 | Regular | chips/combo |
+| `CouchPad.Font.Mono` | 12/16 | Regular | valores e texto curto |
 
 Fonte: `Segoe UI Variable` no Windows; fallback `Inter`, `Segoe UI`.
 
@@ -51,7 +51,7 @@ Escala: `4, 8, 12, 16, 20, 24, 32`.
 | `CouchPad.Radius.Control` | `8` | botões, inputs |
 | `CouchPad.Radius.Card` | `12` | cards |
 | `CouchPad.Radius.CardLarge` | `14` | card herói |
-| `CouchPad.Radius.Pill` | `999` | pill/chip |
+| `CouchPad.Radius.Pill` | `999` | pill |
 
 ## Borda e elevação
 

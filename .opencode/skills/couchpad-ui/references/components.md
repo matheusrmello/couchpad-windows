@@ -61,16 +61,6 @@ erro (borda `Danger`).
 
 **A11y:** `AutomationProperties.Name` e tooltip com o mesmo texto.
 
-## KeyChip
-
-**Anatomia:** chip 28×28, raio `Control`, fonte mono, borda `Border`.
-
-**Uso:** combinação de ativação (`1`, `L`, `R`, `BACK`).
-
-**Estados:** vazio, preenchido, gravando, inválido.
-
-**A11y:** anunciar a sequência completa, não só cada chip.
-
 ## PathPicker
 
 **Anatomia:** `TextBox` somente leitura + `IconButton` de pasta.
@@ -103,15 +93,17 @@ erro (borda `Danger`).
 
 ## Composição da tela
 
-1. Header: marca + pill.
-2. `AutomationCard` (herói, 2 colunas): toggle + resumo.
-3. `DisplayCard`: display atual, destino, refresh.
-4. `GamepadCard`: controle principal + reset.
-5. `ComboCard`: chips + alterar.
-6. `SettingsCard`: toggles + atrasos.
-7. `TransitionCard`: modo de display + áudio.
-8. `LaunchersCard`: Steam + custom.
-9. Footer: status + ações + idioma.
+1. Header: marca + idioma + pill + aviso de atualização.
+2. Hero full-width: estado da automação + único toggle.
+3. `AutomationCard`: resumo, setup de hardware e recuperação.
+4. `DisplayCard`: display atual, destino, refresh.
+5. `TvCard`: resolução, taxa e escala da TV.
+6. `GamepadCard`: controle principal + reset.
+7. `CountdownCard`: atrasos de ativação/desativação.
+8. `TransitionCard`: modo de display + áudio.
+9. `LaunchersCard`: Steam + custom.
+10. `SettingsCard`: toggles + atrasos.
+11. Footer: status + ações.
 
 ## Regras gerais
 

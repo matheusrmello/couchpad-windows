@@ -1,7 +1,12 @@
 # Screenshots oficiais — P7a
 
+> **Histórico:** estas seis capturas são da 1.0.33, anteriores ao shell Aurora.
+> Elas ainda mostram 9 cards, incluindo o card de combinação removido na D092.
+> Servem como referência histórica; as capturas do Aurora (8 cards + hero)
+> continuam pendentes.
+
 - Data: 2026-11-27
-- Versão exibida: `1.0.33` (candidato)
+- Versão exibida: `1.0.33` (candidato, pré-Aurora)
 - Estado: **capturas refeitas na 1.0.33**; aceite final pendente
 - Origem: build **Release** local executada com `--simulate` (não é o instalador)
 - Shell: 9 cards em masonry, com card TV separado do card Display

@@ -1,7 +1,7 @@
 # CouchPad — Especificação de UI (P1–P7a)
 
-- Data: 2026-11-23
-- Fases: P1–P7 implementadas; UI atual em 1.0.24 (masonry, card TV separado)
+- Data: 2026-12-01
+- Fases: P1–P7 implementadas; UI atual em 1.0.38 com shell Aurora (D092)
 - Base visual: referência do ShiftPad 2.2.0, recriada com identidade própria
 - Plataforma: Avalonia 12.1.4 / .NET 10 (`net10.0`)
 
@@ -30,14 +30,17 @@
 
 | Largura da janela | Colunas | Organização |
 |---|---|---|
-| `>= 1000 px` | 3 | coluna 0: Automação, Contagem, Launchers; coluna 1: Display, Gamepad, Combinação; coluna 2: TV, Transição, Parâmetros |
-| `720–999 px` | 2 | coluna 0: Display, Automação, Contagem, Launchers; coluna 1: TV, Gamepad, Combinação, Transição, Parâmetros |
-| `< 720 px` | 1 | Automação, Display, TV, Gamepad, Combinação, Contagem, Transição, Launchers, Parâmetros |
+| `>= 1000 px` | 3 | coluna 0: Automação, Contagem, Launchers; coluna 1: Display, Gamepad; coluna 2: TV, Transição, Parâmetros |
+| `720–999 px` | 2 | coluna 0: Display, Automação, Contagem, Launchers; coluna 1: TV, Gamepad, Transição, Parâmetros |
+| `< 720 px` | 1 | Automação, Display, TV, Gamepad, Contagem, Transição, Launchers, Parâmetros |
 
 - Janela padrão: `1020 × 780`.
 - Mínimo: `640 × 640`.
-- O conteúdo fica em `ScrollViewer`; cabeçalho e rodapé permanecem fixos.
-- O espaçamento entre cards é `10 px`; o padding dos cards é `16 px`.
+- O **hero Aurora** ocupa a linha inteira acima da área rolável; cabeçalho,
+  hero e rodapé permanecem fixos, e só os cards rolam.
+- O conteúdo fica em `ScrollViewer`; o espaçamento entre cards é `10 px` e o
+  padding dos cards é `16 px`.
+- São **8 cards** em masonry, sem o card de combinação.
 
 ### 2.1 Masonry
 
@@ -59,7 +62,7 @@
   **TV**, próprio. O card **Display** cuida de perfis de ambiente, resumo
   atual/destino, seletores de TV e monitor interno, aviso e diagnóstico.
 - O card **Parâmetros** usa duas colunas internas para os toggles.
-- São 9 cards; nenhum ocupa linha inteira.
+- São 8 cards; só o hero ocupa a linha inteira.
 
 ### 2.3 Mapa de cards
 
@@ -69,11 +72,10 @@
 | Display | coluna 1 | coluna 0 | linha 1 |
 | TV | coluna 2 | coluna 1 | linha 2 |
 | Gamepad | coluna 1 | coluna 1 | linha 3 |
-| Combinação | coluna 1 | coluna 1 | linha 4 |
-| Contagem | coluna 0 | coluna 0 | linha 5 |
-| Transição | coluna 2 | coluna 1 | linha 6 |
-| Launchers | coluna 0 | coluna 0 | linha 7 |
-| Parâmetros | coluna 2 | coluna 1 | linha 8 |
+| Contagem | coluna 0 | coluna 0 | linha 4 |
+| Transição | coluna 2 | coluna 1 | linha 5 |
+| Launchers | coluna 0 | coluna 0 | linha 6 |
+| Parâmetros | coluna 2 | coluna 1 | linha 7 |
 
 A ordem de leitura em uma coluna é a ordem de cima para baixo. Os cards não
 mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
@@ -96,12 +98,31 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
   - `Active` → `status.active` (acento);
   - `Error` → `status.error` (perigo).
 - A pill de estado usa `AutomationProperties.LiveSetting=Polite` na P2/P3.
+- Seletor de idioma no cabeçalho, à direita, ao lado da pill e do aviso de
+  atualização; em largura estreita, as ações quebram para uma segunda linha.
+- O rodapé não tem mais seletor de idioma.
 
-### 3.2 Card Automação
+### 3.2 Hero Aurora
+
+- Faixa full-width entre o cabeçalho e a área rolável, com vidro (gradiente
+  `SurfaceRaised` → `Surface`), borda translúcida de `1 px`, raio `18` e sombra
+  suave; um brilho radial estático decora o fundo sem capturar o mouse.
+- Eyebrow `section.automation`, título e subtítulo dirigidos pela state machine
+  (`hero.title.*` e `hero.sub.*` para idle, waiting, applying, active, error e
+  recovery).
+- Contém o **único** `ToggleSwitch` do shell, rotulado `automation.toggle`
+  (“Ouvindo gamepad”), com `HelpText` e o mesmo binding/guard do coordinator
+  (`CanToggleAutomation`, desabilitado em `Applying`).
+- O subtítulo é o `HelpText` acessível da faixa; o estado também aparece na pill.
+- Entrada por opacidade de `200 ms` com stagger de `24 ms` por card (máximo
+  ~370 ms), só na primeira carga.
+
+### 3.3 Card Automação
 
 - Título `section.automation`.
-- `ToggleSwitch` ligado/desligado (`automation.toggle`), com `HelpText`.
-- Texto de ajuda (`automation.help`).
+- O toggle não fica neste card; ele existe apenas no hero.
+- Texto de ajuda (`automation.help`), setup de hardware, recuperação incerta e
+  erro.
 - Resumo em quatro linhas: gamepad, tela, áudio e launcher.
 - Gamepad: `gamepad.none` ou `gamepad.simulated`, com tom
   neutro/acento.
@@ -110,7 +131,7 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
   `automation.default_audio`).
 - Launcher: Steam/nenhum/caminho customizado.
 
-### 3.3 Card Display
+### 3.4 Card Display
 
 - Título `section.display`.
 - Botão `display.refresh`; durante a atualização mostra
@@ -126,9 +147,9 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
   - erro de descoberta usa `display.targets_error`.
 - A descoberta é read-only; nada muda até `AllowDisplayWrites` e os seletores
   serem salvos e o app reiniciado.
-- Resolução, taxa e escala da TV não ficam aqui: são do card TV (3.4).
+- Resolução, taxa e escala da TV não ficam aqui: são do card TV (3.5).
 
-### 3.4 Card TV
+### 3.5 Card TV
 
 - Título `section.tv`.
 - Ajuda `display.tv_mode_hint` sobre o modo aplicado ao perfil ativo.
@@ -141,7 +162,7 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 - Aviso `TvModesStatus` em âmbar quando não há modos ou a leitura falha, com
   `AutomationProperties.LiveSetting=Polite`.
 
-### 3.5 Card Gamepad
+### 3.6 Card Gamepad
 
 - Título `section.gamepad`.
 - Linha `Controle principal` com `gamepad.none`/`gamepad.simulated` e tom
@@ -151,13 +172,6 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 - Botão `ActionButton` com `gamepad.connect`/`gamepad.disconnect`; alterna o
   `SimulatedGamepadWatcher` e dispara a state machine.
 - O watcher real de gamepad entra na P4/P6.
-
-### 3.6 Card Combinação
-
-- Título `section.combo`.
-- Ajuda `combo.help`.
-- Quatro `KeyChip`: `1`, `LB`, `RB`, `A`, todos vindos do catálogo.
-- Botão `combo.change` desabilitado até a captura real de botões.
 
 ### 3.7 Card Parâmetros
 
@@ -197,7 +211,7 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 - `Redefinir` (`footer.reset`) restaura os padrões, desliga a automação e
   salva a configuração.
 - `Sobre` (`footer.about`) abre `AboutWindow` como diálogo modal.
-- Seletor de idioma com `language.ptbr` e `language.en`.
+- O seletor de idioma fica no cabeçalho (3.1), não no rodapé.
 
 ### 3.11 Sobre
 
@@ -238,7 +252,7 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 | `Background` | `#0A0A0B` | fundo da janela |
 | `Surface` | `#17181A` | cards |
 | `SurfaceRaised` | `#1F2023` | botões, selects |
-| `SurfaceSunken` | `#111214` | chips e caixa de caminho |
+| `SurfaceSunken` | `#111214` | caixa de caminho e superfícies rebaixadas |
 | `Border` | `#2A2B2F` | borda padrão |
 | `BorderStrong` | `#3A3B40` | borda de controle |
 | `TextPrimary` | `#F2F3F5` | texto principal |
@@ -287,16 +301,15 @@ acessibilidade e galeria) está em `docs/ui-components.md`.
 | `Card` | `controls:Card` | normal, atenção, erro, disabled |
 | `StatusPill` | `controls:StatusPill` | neutro, acento, aviso, erro; dot opcional |
 | `StatusRow` | `controls:StatusRow` | neutro, acento, aviso, erro |
-| `KeyChip` | `controls:KeyChip` | preenchido |
 | `PathPicker` | `controls:PathPicker` | vazio, preenchido, disabled |
 | `ActionButton` | `controls:ActionButton` | idle, hover, pressed, focus, disabled, loading, success, error |
 | `ToggleSwitch` | template próprio | on, off, hover, pressed, focus, disabled |
 | `Select` | `ComboBox` estilizado | normal, hover, focus, disabled, loading, error |
 | `Button` | `secondary`, `primary`, `link` | normal, hover, pressed, focus, disabled, loading, success, error |
 
-O shell usa `Card`, `StatusPill`, `StatusRow`, `KeyChip`, `PathPicker` e
-`ActionButton`. O botão de atualizar displays exercita o estado `Loading`
-enquanto o placeholder de 700 ms está ativo.
+O shell usa `Card`, `StatusPill`, `StatusRow`, `PathPicker` e `ActionButton`,
+além do toggle do hero. O botão de atualizar displays exercita o estado
+`Loading` enquanto o placeholder de 700 ms está ativo.
 
 O template do toggle desenha o visual próprio; o arrasto do knob fica
 desabilitado nesta fase e `OnContent`/`OffContent` não são renderizados.
@@ -307,8 +320,7 @@ Regras:
 - Toggle sempre com `AutomationProperties.Name`; quando necessário,
   `HelpText`.
 - Ícone ou controle sem texto visível sempre com nome de acessibilidade.
-- Botão desabilitado sempre com opacidade reduzida; `Alterar` continua
-  desabilitado até a captura real de botões.
+- Botão desabilitado sempre com opacidade reduzida.
 
 ---
 
@@ -325,9 +337,9 @@ Regras:
   literal: coberto por `UiLocalizationTests`.
 
 Grupos de chaves: `app.*`, `status.*`, `section.*`, `automation.*`,
-`display.*`, `gamepad.*`, `combo.*`, `settings.*`, `delay.*`,
-`transition.*`, `display_mode.*`, `audio_mode.*`, `audio.*`, `launchers.*`,
-`footer.*`, `language.*`, `about.*`, `gallery.*`.
+`hero.*`, `display.*`, `gamepad.*`, `settings.*`, `delay.*`, `transition.*`,
+`display_mode.*`, `audio_mode.*`, `audio.*`, `launchers.*`, `footer.*`,
+`language.*`, `about.*`, `gallery.*`.
 
 ---
 
@@ -369,29 +381,29 @@ automação vão para `%LOCALAPPDATA%\CouchPad\settings.json`. O journal de
 sessão fica em `state\session.json`.
 
 Fora do escopo da P3: display/áudio/HDR reais, watcher real de gamepad,
-captura de combinação, bandeja, autostart e rescue no logon.
+bandeja, autostart e rescue no logon.
 
 ---
 
 ## 9. Verificação
 
 - Build: 0 avisos, 0 erros.
-- Testes: 360 aprovados — catálogos/i18n, composição do shell, temas,
-  estados da galeria, state machine, atrasos/cancelamento, journal, settings,
-  composição Windows, guard, áudio, launcher, modos da TV e P6.
+- Testes: 532 aprovados (444 Core + 88 App) no HEAD `8e4f5cd` — catálogos/i18n,
+  composição do shell, temas, estados da galeria, state machine,
+  atrasos/cancelamento, journal, settings, composição Windows, guard, áudio,
+  launcher, modos da TV e P6.
 - Smoke: janela configurada `1020 × 780` (limitada pela área de trabalho em
   telas 720p), troca pt/en, título `CouchPad`.
 - Galeria: `CouchPad.dll --gallery` abre em `1100 × 720`; todos os estados
   visíveis e navegáveis por teclado.
-- Capturas oficiais atualizadas (23/11/2026, versão 1.0.24, shell em masonry):
-  `docs/screenshots/p7a-3col-pt.png`, `p7a-2col-pt.png`, `p7a-1col-pt.png`,
-  `p7a-3col-en.png`, `p7a-2col-en.png`, `p7a-1col-en.png`.
+- Capturas oficiais: as seis `p7a-*` ainda são da 1.0.24 (pré-Aurora) e
+  mostram 9 cards; refazer a captura 3×2 no aceite do shell Aurora.
 - Checklist de acessibilidade: `docs/ui-a11y-checklist.md`; UIAutomation
   confirmou ordem/nomes nos 3 breakpoints; Narrator/NVDA manual pendente.
 
 ### Checklist de aceite P1
 
-- [x] 8 áreas visíveis: cabeçalho, 7 cards e rodapé.
+- [x] Cabeçalho, hero, 8 cards e rodapé visíveis no shell Aurora.
 - [x] Layout em 3, 2 e 1 coluna, com rolagem quando necessário.
 - [x] Nenhuma string visível fora dos catálogos.
 - [x] Toggle, select, botão, pill e dot com estados visuais.
@@ -400,10 +412,10 @@ captura de combinação, bandeja, autostart e rescue no logon.
 
 ### Checklist de aceite P2
 
-- [x] `Card`, `StatusPill`, `StatusRow`, `KeyChip`, `PathPicker` e
-  `ActionButton` com `ControlTheme` próprio.
-- [x] Shell reutiliza os componentes, sem `Border.card`/`pill`/`keyChip`/
-  `pathBox` locais.
+- [x] `Card`, `StatusPill`, `StatusRow`, `PathPicker` e `ActionButton` com
+  `ControlTheme` próprio.
+- [x] Shell reutiliza os componentes, sem `Border.card`/`pill`/`pathBox`
+  locais.
 - [x] Estados normal, hover, pressed, focus, disabled, loading, success e erro.
 - [x] Foco visível e distinto do variant primário.
 - [x] Loading bloqueia teclado e ponteiro nos estilos de classe; o

@@ -114,11 +114,11 @@
 - Esperado: apenas o primário dispara.
 - Evidência: identidade estável.
 
-### C02 — Combo de ativação
+### C02 — Combo de ativação (obsoleto)
 
-- Ação: sequência correta e incorreta.
-- Esperado: só a correta ativa; timeout limpa.
-- Evidência: sequência e tempo.
+- **Status:** obsoleto desde o redesign Aurora (D092). A ativação usa o toggle
+  único “Ouvindo gamepad” e a conexão do controle; não há sequência de botões.
+- Mantido para preservar a numeração da matriz; não executar.
 
 ### C03 — Atraso e cancelamento
 

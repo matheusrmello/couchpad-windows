@@ -1,6 +1,7 @@
 # Checklist de acessibilidade — P7a
 
 - Data: 2026-11-16
+- Atualização: 2026-12-01 (shell Aurora, 8 cards, 245 chaves)
 - Aceite do usuário: 2026-11-13 (P7a); perfis adicionados em 2026-11-16
 - Escopo: shell Avalonia, cards, controles, bandeja, autostart, recuperação
   assistida, i18n e estados de erro
@@ -14,7 +15,7 @@
 
 Cálculo WCAG sobre os tokens atuais:
 
-| Combinação | Contraste | Resultado |
+| Par de cores | Contraste | Resultado |
 |---|---:|---|
 | `TextPrimary` / `Background` | 17,82:1 | AA/AAA |
 | `TextSecondary` / `Surface` | 6,73:1 | AA/AAA |
@@ -59,7 +60,7 @@ Ajuste: `DangerMuted` passou de `#3A1D1E` (4,39:1) para `#35191B`
 - [x] Aviso de recuperação incerta com `LiveSetting=Polite`.
 - [x] Erro de descoberta de display com `LiveSetting=Polite`.
 - [x] `ActionButton` de sucesso/erro mantém texto ao lado do ícone.
-- [x] `KeyChip` e `StatusRow` têm texto visível.
+- [x] `StatusRow` tem texto visível; o toggle do hero tem nome e ajuda.
 - [x] Autostart: toggle com nome/ajuda e erro com live region.
 - [x] Recuperação assistida: `Tentar recuperar` com ajuda; ajuda/erro com
   `LiveSetting=Polite` e contraste de perigo.
@@ -90,7 +91,7 @@ Ajuste: `DangerMuted` passou de `#3A1D1E` (4,39:1) para `#35191B`
 
 ## 5. i18n e conteúdo
 
-- [x] pt-BR e inglês em paridade (243 chaves na 1.0.38).
+- [x] pt-BR e inglês em paridade (245 chaves no Aurora/1.0.38).
 - [x] Nenhuma string visível fora dos catálogos.
 - [x] Fallback inglês.
 - [x] Erros e dicas traduzidos.
@@ -137,7 +138,7 @@ $dotnet = "C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe"
 ```
 
 - Build 0 avisos/0 erros.
-- 526 testes no gate da 1.0.38 (`bd80f2b`: 85 App + 441 Core).
+- 532 testes no gate do Aurora (`8e4f5cd`: 88 App + 444 Core).
 - Smoke OK.
 - Capturas oficiais em `docs/screenshots/` nos 3 breakpoints × 2 idiomas.
 - UIAutomation: ordem de foco e nomes em 3/2/1 colunas.

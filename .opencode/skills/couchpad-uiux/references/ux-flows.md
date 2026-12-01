@@ -10,7 +10,7 @@ nunca deve prometer o que a state machine ou o hardware não garantem.
 1. O card Automação mostra `ShowHardwareSetup` e um texto explicando o que
    falta, item por item.
 2. O usuário escolhe TV, monitor interno e endpoint no card Display/Transição.
-3. "Sugerir dispositivos" preenche uma combinação válida; "Aplicar
+3. "Sugerir dispositivos" preenche uma configuração válida; "Aplicar
    configuração" fica desabilitado até a seleção estar completa.
 4. Aplicar salva, espera a automação ficar idle e reinicia o app; a automação
    volta desligada.

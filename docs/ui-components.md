@@ -37,7 +37,6 @@ Os temas implícitos são registrados em `App.axaml`:
 | `Card` | `ContentControl` | `Title`, `HeaderAction`, `Tone` | normal, atenção, erro, disabled | Título com `TextWrapping`; ação opcional no cabeçalho |
 | `StatusPill` | `TemplatedControl` | `Text`, `Tone`, `ShowDot` | neutro, acento, aviso, erro | Texto é live region (`Polite`); dot decorativo |
 | `StatusRow` | `TemplatedControl` | `Label`, `Value`, `Tone`, `ShowDot` | neutro, acento, aviso, erro | Valor sempre textual; label secundário |
-| `KeyChip` | `TemplatedControl` | `Text` | preenchido | Fonte mono, 30×30 |
 | `PathPicker` | `TemplatedControl` | `PathText`, `ChooseText`, `ChooseCommand` | normal, disabled | Caminho truncado com `…`; botão usa `Command` |
 | `ActionButton` | `Button` | `Variant`, `State`, `Content`, `Command` | idle, hover, pressed, focus, disabled, loading, success, error | Ícone + texto; cor nunca é o único indicador |
 | `ToggleSwitch` | `ToggleSwitch` | `IsChecked` | on, off, hover, pressed, focus, disabled | Template próprio; rótulo fica fora |
@@ -74,15 +73,7 @@ Os temas implícitos são registrados em `App.axaml`:
 - `StatusPill` aplica `AutomationProperties.LiveSetting=Polite` no texto do
   template, então mudanças de estado são anunciadas.
 
-### 2.3 `KeyChip`
-
-```xml
-<controls:KeyChip Text="{loc:Tr combo.key.lb}" />
-```
-
-- O texto vem sempre do catálogo (inclusive `1`, `LB`, `RB`, `A`, `Esc`).
-
-### 2.4 `PathPicker`
+### 2.3 `PathPicker`
 
 ```xml
 <controls:PathPicker PathText="{Binding CustomLauncherPathText}"
@@ -96,7 +87,7 @@ Os temas implícitos são registrados em `App.axaml`:
 - Caminho vazio mostra `launchers.no_path`; caminho longo é truncado.
 - Em `IsEnabled=false`, o caminho e o botão ficam esmaecidos.
 
-### 2.5 `ActionButton`
+### 2.4 `ActionButton`
 
 ```xml
 <controls:ActionButton Variant="Primary"
@@ -158,7 +149,7 @@ Executar:
 ```
 
 - Janela `1100 × 720` (mínimo `720 × 560`), rolável.
-- Seções: Cards, Pills de status, Botões de ação, Seletores, Toggles e chips,
+- Seções: Cards, Pills de status, Botões de ação, Seletores, Toggles e
   Seletor de pasta.
 - Todos os textos vêm de `gallery.*` nos dois catálogos.
 - A galeria não chama display, áudio, HDR, gamepad nem o seletor de pastas.

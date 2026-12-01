@@ -37,27 +37,32 @@ Toda decisão precisa caber nos tokens, no i18n e na fronteira de camadas.
    reutilizar; não é aceitável hex novo na View.
 6. **Uma ação primária por card** — o resto é secundário ou link.
 
-## Estado atual (1.0.20)
+## Estado atual (1.0.38, shell Aurora)
 
-- Shell de 8 cards: Automação e Display na primeira tela; depois Gamepad,
-  Combinação, Contagem, Transição, Launchers e Parâmetros.
-- Cabeçalho: logo em bloco, nome/tagline, regra de acento e pill de estado.
-- 56 tokens `CouchPad.*`; 223 chaves em cada catálogo; 295 testes.
+- **Hero full-width** com o único toggle “Ouvindo gamepad” e o estado da
+  automação; os cards ficam abaixo, em masonry.
+- **8 cards**: Automação, Display, TV, Gamepad, Contagem, Transição, Launchers e
+  Parâmetros. O card de combinação foi removido (D092), junto com `KeyChip`.
+- Cabeçalho: logo em bloco, nome/tagline, regra de acento, idioma, pill de
+  estado e aviso de atualização opcional.
+- 89 tokens `CouchPad.*`; 245 chaves em cada catálogo; 532 testes.
 - Referências: `docs/ui-spec.md`, `docs/ui-a11y-checklist.md`,
-  `docs/screenshots/README.md`, `docs/decisions.md` (D078).
+  `docs/screenshots/README.md`, `docs/decisions.md` (D092).
 
 ## Layout
 
 | Largura | Colunas | Ordem |
 |---|---|---|
-| ≥ 1000 px | 3 | Automação + Display; Gamepad + Combinação + Contagem; Transição + Launchers + Parâmetros |
-| 720–999 px | 2 | Automação + Display; Gamepad + Combinação; Contagem + Transição; Launchers + Parâmetros |
-| < 720 px | 1 | Automação, Display, Gamepad, Combinação, Contagem, Transição, Launchers, Parâmetros |
+| ≥ 1000 px | 3 | Automação + Contagem + Launchers; Display + Gamepad; TV + Transição + Parâmetros |
+| 720–999 px | 2 | Display + Automação + Contagem + Launchers; TV + Gamepad + Transição + Parâmetros |
+| < 720 px | 1 | Automação, Display, TV, Gamepad, Contagem, Transição, Launchers, Parâmetros |
 
-- Janela padrão 1020×780; mínimo 640×640; conteúdo rola, cabeçalho/rodapé ficam.
+- Janela padrão 1020×780; mínimo 640×640; conteúdo rola, cabeçalho, hero e
+  rodapé ficam.
 - Sem scroll horizontal. Em 1 coluna, nada de cortar à direita.
 - Agrupe cards de altura parecida; evite células com vazio gigante.
-- A ordem de Tab segue a ordem visual em cada breakpoint (`ApplyLayout`).
+- A ordem de Tab segue a ordem visual em cada breakpoint (`ApplyLayout`); o hero
+  vem antes dos cards.
 
 ## Linguagem visual
 
@@ -78,7 +83,6 @@ Toda decisão precisa caber nos tokens, no i18n e na fronteira de camadas.
 | `ActionButton` | ação com `State` (Idle/Loading/Success/Error) | link de navegação |
 | `StatusPill` | estado global no cabeçalho | repetir em cada card |
 | `StatusRow` | resumo label/valor | formulário editável |
-| `KeyChip` | teclas curtas (LB, RB, Y) | texto longo |
 | `PathPicker` | escolher pasta | caminho digitado livre |
 | `ToggleSwitch` | liga/desliga imediato | escolha entre 3+ opções |
 | `CheckBox` | múltipla escolha ou confirmação | ação primária |
@@ -119,7 +123,8 @@ Nunca use só cor para diferenciar estado. Loading só quando a ação passa de
 
 - Contraste ≥ 4.5:1 texto e ≥ 3:1 componentes.
 - Foco visível; Tab na ordem visual; alvos ≥ 32 px.
-- `AutomationProperties.Name` em toggle, combo, botão de ícone e chip clicável.
+- `AutomationProperties.Name` em toggle, combo, botão de ícone e controle
+  clicável sem texto.
 - `AutomationProperties.HelpText` em ação destrutiva ou desabilitada.
 - Status importante com `LiveSetting=Polite`; erro com assertividade.
 - DPI 100–200% sem corte; 1 coluna em 640 px sem sobreposição.

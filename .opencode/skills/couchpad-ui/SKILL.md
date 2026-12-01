@@ -78,15 +78,15 @@ tests/CouchPad.Core.Tests/
 - `>= 1000 px`: 3 colunas.
 - `720–999 px`: 2 colunas.
 - `< 720 px`: 1 coluna, na ordem de leitura.
-- Cabeçalho com logo, regra de acento e pill de estado.
-- Rodapé com versão, “Redefinir”, “Sobre” e idioma.
+- Hero full-width com o único toggle “Ouvindo gamepad”.
+- Cabeçalho com logo, regra de acento, idioma e pill de estado.
+- Rodapé com versão, “Redefinir” e “Sobre”.
 - Wireframe completo em `docs/ui-spec.md`.
 
 ## Componentes
 
-Controles próprios: `Card`, `ActionButton`, `StatusPill`, `StatusRow`,
-`KeyChip`, `PathPicker`. Estilos utilitários: `Border.chip`,
-`TextBlock.chipLabel`, `TextBlock.value.mono`.
+Controles próprios: `Card`, `ActionButton`, `StatusPill`, `StatusRow` e
+`PathPicker`; estilos de layout e tipografia ficam em `Themes/Controls.axaml`.
 
 Antes de criar um controle novo, verifique se um dos existentes resolve.
 Detalhes de anatomia, propriedades e estados em `references/components.md`.

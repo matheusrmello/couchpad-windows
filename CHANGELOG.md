@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## Não lançado
+
+- Redesign Aurora do shell: hero full-width com título/subtítulo de estado e o
+  único toggle “Ouvindo gamepad”; superfícies de vidro com gradiente, borda
+  translúcida, raio maior, sombra suave e brilhos radiais estáticos; entrada por
+  fade de 200 ms com stagger de 24 ms.
+- Cabeçalho concentra marca, idioma, pill de estado e aviso de atualização; em
+  largura estreita as ações quebram para uma segunda linha. O seletor de idioma
+  sai do rodapé.
+- O shell fica com 8 cards em masonry: Automação, Display, TV, Gamepad,
+  Contagem, Transição, Launchers e Parâmetros. O card de combinação e o controle
+  `KeyChip` foram removidos; as chaves `section.combo`/`combo.*` saem dos
+  catálogos e entram as chaves `hero.*`, com 245 chaves em cada idioma.
+- Sem número de versão ou data de release; a versão exibida continua 1.0.38.
+
 ## 1.0.38 (validada em campo, retida aguardando decisão de publicação)
 
 - O seletor de resolução da TV passa a oferecer apenas Full HD (1920x1080) e

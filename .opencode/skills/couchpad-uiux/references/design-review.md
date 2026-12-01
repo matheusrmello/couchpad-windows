@@ -43,7 +43,7 @@ navegação por teclado.
 - [ ] Normal, hover, pressed, focus-visible e disabled presentes.
 - [ ] Loading e erro quando a ação é assíncrona.
 - [ ] Desabilitado explica o motivo (`HelpText`/tooltip).
-- [ ] Chips são somente leitura; não parecem botões.
+- [ ] Elementos somente leitura não parecem botões.
 - [ ] Modal devolve foco e fecha sem prender a janela.
 
 ## Copy e i18n
@@ -57,7 +57,7 @@ navegação por teclado.
 
 ## Acessibilidade
 
-- [ ] `AutomationProperties.Name` em toggle, combo, botão de ícone e chip clicável.
+- [ ] `AutomationProperties.Name` em toggle, combo, botão de ícone e controle clicável sem texto.
 - [ ] `HelpText` em ação destrutiva ou desabilitada.
 - [ ] Status importante com `LiveSetting=Polite`.
 - [ ] Alvos ≥ 32 px; foco visível.

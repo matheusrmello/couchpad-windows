@@ -26,7 +26,7 @@
 | D017 | 2026-11-09 | Layout do shell reposicionado em code-behind com 3 breakpoints (`≥1000`, `720–999`, `<720`); janela mínima `640×640`; conteúdo rolável | Alcançar os 3 layouts sem duplicar XAML |
 | D018 | 2026-11-09 | P1 é somente UI: toggle de automação alterna `Inativo`/`Aguardando gamepad`; refresh de displays é placeholder de 700 ms; nada de CCD/áudio/HDR | Validar o shell sem risco de hardware |
 | D019 | 2026-11-09 | Até glifos curtos (chips `1`/`LB`/`RB`/`A` e unidades `1 s`) vêm dos catálogos; teste de XAML bloqueia texto visível literal | Cumprir "nenhuma string fora dos dicionários" |
-| D020 | 2026-11-09 | P2: componentes como `ContentControl`/`TemplatedControl` com `ControlTheme` em `Themes/Components.axaml`; shell consome `Card`, `StatusPill`, `StatusRow`, `KeyChip`, `PathPicker` e `ActionButton`; galeria de estados via `--gallery` | Reuso, estados consistentes e validação visual sem hardware |
+| D020 | 2026-11-09 | P2: componentes como `ContentControl`/`TemplatedControl` com `ControlTheme` em `Themes/Components.axaml`; shell consome `Card`, `StatusPill`, `StatusRow`, `KeyChip`, `PathPicker` e `ActionButton`; galeria de estados via `--gallery` | Reuso, estados consistentes e validação visual sem hardware; `KeyChip` removido na D092 |
 | D021 | 2026-11-09 | `ActionButton` tem `Variant` (Primary/Secondary) e `State` (Idle/Loading/Success/Error); foco usa borda `TextPrimary` de 2 px; hover/pressed primários usam `AccentMutedHover`/`AccentMutedPressed` | Estados distinguíveis, foco visível e cor nunca como único indicador |
 | D022 | 2026-11-09 | Classes `Button.loading` e `ComboBox.loading` definem `IsEnabled=false`; o `ActionButton` não altera `IsEnabled` por si só e o shell desabilita o refresh durante a atualização | Bloquear teclado e ponteiro e evitar duplo acionamento |
 | D023 | 2026-11-09 | Seletor de pasta: o ViewModel expõe `ChooseLauncherFolderCommand` e o evento `FolderPickerRequested`; a view usa `StorageProvider.OpenFolderPickerAsync` | Manter `StorageProvider` fora do ViewModel/Core e permitir teste sem diálogo |
@@ -552,13 +552,16 @@
   automação é a função principal e ganhou uma faixa de estado própria.
 - Impacto: o toggle sai do card de automação e passa a existir só no hero, com
   o mesmo binding e a guarda `CanToggleAutomation` (desabilitado em Applying).
-  A ordem de foco dos cards é preservada; o masonry fica 3/2/3 em
-  1020/780/640. Chips de tecla e as chaves `section.combo`/`combo.*` saem dos
+  A ordem de foco dos cards é preservada; o masonry fica 3/2/1 colunas em
+  1020/780/640 (abaixo de 720 px, uma coluna) e o shell fica com 8 cards.
+  Chips de tecla e as chaves `section.combo`/`combo.*` saem dos
   catálogos; o hero usa 12 chaves novas e os dois catálogos ficam com 245
   chaves. O mockup HTML serve só de referência visual: blur e as animações de
   deriva do mockup não foram portados (brilho radial estático e entrada por
-  opacidade de 200 ms com stagger de 24 ms). No card TV, com resolução
-  Automática a taxa de atualização mostra o item "Automático" (mesmo rótulo do
+  opacidade de 200 ms com stagger de 24 ms). A versão exibida continua 1.0.38;
+  "1.0.39" é apenas o rótulo da linha de trabalho, sem bump nesta tarefa. No
+  card TV, com resolução Automática a taxa de atualização mostra o item
+  "Automático" (mesmo rótulo do
   seletor de resolução) em vez de uma caixa vazia; com um modo concreto a lista
   continua só com as taxas reais. O header quebra as ações em uma segunda linha
   quando o aviso de atualização não cabe, sem overflow em 640.
