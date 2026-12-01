@@ -71,6 +71,31 @@ public sealed class AutomationCoordinatorTests
         Assert.Null(journal.Entry);
     }
 
+    [Fact]
+    public async Task Rescue_uncertain_from_display_apply_keeps_pending_journal_and_does_not_restore()
+    {
+        var guard = new FakeRescueGuard();
+        var journal = new FakeJournal();
+        var (coordinator, display, _, _, _) = Create(rescueGuard: guard, journal: journal);
+        display.ApplyException = new RescueDecisionUncertainException("display decision uncertain");
+
+        await coordinator.SetEnabledAsync(true);
+        await coordinator.GamepadConnectedAsync(GamepadDevice.Simulated);
+
+        Assert.Equal(AutomationState.Error, coordinator.State);
+        Assert.True(coordinator.IsRecoveryUncertain);
+        Assert.Empty(display.Applied);
+        Assert.Empty(display.Restored);
+        Assert.Equal("display decision uncertain", coordinator.LastError);
+        // The pending journal is the recovery baseline and must survive.
+        Assert.Equal(SessionJournalEntry.PendingState, journal.Entry?.State);
+        Assert.Equal(0, journal.Clears);
+        var lease = Assert.Single(guard.Leases);
+        Assert.Equal(1, lease.Abandons);
+        Assert.Equal(0, lease.Aborts);
+        Assert.Equal(0, lease.Commits);
+    }
+
     private sealed class AudioCapableGuard : IAudioRescueGuard
     {
         private readonly FakeRescueGuard _inner = new();
