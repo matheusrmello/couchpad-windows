@@ -606,6 +606,14 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         finally { _writeGate.Release(); }
     }
 
+    /// <summary>
+    /// Reapplies a captured snapshot during rollback. It deliberately does not
+    /// receive the activation token: once a write was attempted, the baseline
+    /// restore must be allowed to finish and verify even when the activation was
+    /// canceled. Aborting that verification by cancellation could leave the
+    /// machine on the failed topology. An uncertain rescue decision still
+    /// propagates through the gate and stops the rollback.
+    /// </summary>
     private void RestoreSnapshot(Snapshot snapshot)
     {
         var (paths, modes) = DecodeSnapshot(snapshot);
@@ -976,6 +984,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     internal void VerifyDisplayMode(string deviceName, DisplayModeOption mode, CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + ModeVerifyTimeoutMs;
+        var pollInterval = Math.Max(1, VerifyPollIntervalMs);
+        long? lastResolve = null;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -987,15 +997,21 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             // so the name that answered at apply time may stop existing. Resolve
             // the current name and retry it immediately: a renamed device is a
             // stale-name read, not a rejected mode, and must not trigger a
-            // rollback. The deadline still fails closed when no name matches.
-            var currentName = (GdiDeviceResolver ?? TryResolveAttachedGdiDeviceName)();
-            if (!string.IsNullOrEmpty(currentName) &&
-                !string.Equals(currentName, deviceName, StringComparison.OrdinalIgnoreCase))
+            // rollback. Re-resolving is paced to one attempt per poll interval,
+            // so a flapping name cannot spin the loop until the deadline.
+            var now = Environment.TickCount64;
+            if (lastResolve is null || now - lastResolve >= pollInterval)
             {
-                deviceName = currentName;
-                continue;
+                lastResolve = now;
+                var currentName = (GdiDeviceResolver ?? TryResolveAttachedGdiDeviceName)();
+                if (!string.IsNullOrEmpty(currentName) &&
+                    !string.Equals(currentName, deviceName, StringComparison.OrdinalIgnoreCase))
+                {
+                    deviceName = currentName;
+                    continue;
+                }
             }
-            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
+            WaitForPoll(cancellationToken, pollInterval);
         }
     }
 

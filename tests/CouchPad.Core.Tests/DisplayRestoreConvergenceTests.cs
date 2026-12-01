@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using CouchPad.Core.Automation;
 using CouchPad.Core.Display;
@@ -248,6 +249,69 @@ public sealed class DisplayRestoreConvergenceTests
 
         Assert.Equal(DisplayApplyErrorCode.ModeVerificationFailed, error.Code);
         Assert.Equal(new DisplayModeOption(3840, 2160, 60), error.RequestedMode);
+    }
+
+    /// <summary>
+    /// Cancellation arrives while the restore is inside its poll wait, not
+    /// before the call. The wait has to wake immediately instead of burning the
+    /// deadline, and the rollback still restores the pre-restore baseline.
+    /// </summary>
+    [Fact]
+    public async Task Restore_cancelled_while_polling_exits_before_the_deadline_and_still_rolls_back()
+    {
+        var journal = InternalOnly();
+        var all = All();
+        var actions = new List<uint>();
+        using var source = new CancellationTokenSource();
+        var service = Create(
+            flags => flags == WindowsDisplayService.AllPaths ? all : TvOnly(),
+            (paths, modes, action) =>
+            {
+                if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
+                actions.Add(action);
+                if ((action & SdcApply) != 0)
+                {
+                    // The target was written, but every active read keeps
+                    // reporting the pre-restore topology; cancel during the wait.
+                    source.CancelAfter(100);
+                }
+                return 0;
+            });
+        service.TopologyVerifyTimeoutMs = 10_000;
+        service.VerifyPollIntervalMs = 5_000;
+
+        var watch = Stopwatch.StartNew();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RestoreAsync(
+            new DisplayState(DisplayMode.InternalOnly, PrimaryActive: true, TvActive: false)
+            {
+                Topology = JsonSerializer.Serialize(journal),
+            }, source.Token));
+        watch.Stop();
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2),
+            $"Cancellation must interrupt the 5 s poll, not wait for it; took {watch.Elapsed}.");
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions);
+        Assert.Equal(DisplayMode.TvOnly, service.GetCurrent().Mode);
+    }
+
+    [Fact]
+    public void Mode_verification_paces_a_flapping_gdi_name_until_the_deadline()
+    {
+        var service = Create(
+            _ => throw new InvalidOperationException("Capture is not used by mode verification."),
+            (_, _, _) => 0);
+        service.ModeVerifyTimeoutMs = 100;
+        service.VerifyPollIntervalMs = 10;
+        var resolves = 0;
+        service.GdiDeviceResolver = () => ++resolves % 2 == 0 ? NewGdiName : OldGdiName;
+        service.GdiModeReader = _ => new DisplayModeOption(1920, 1080, 60);
+
+        var error = Assert.Throws<DisplayApplyException>(() =>
+            service.VerifyDisplayMode(OldGdiName, new DisplayModeOption(3840, 2160, 60)));
+
+        Assert.Equal(DisplayApplyErrorCode.ModeVerificationFailed, error.Code);
+        Assert.True(resolves <= 20,
+            $"The resolver must be paced to one attempt per poll; saw {resolves} calls before the 100 ms deadline.");
     }
 
     [Fact]
