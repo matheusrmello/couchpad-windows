@@ -4,14 +4,14 @@
 - Regra: `AGENTS.md` — uma validação por vez, com evidência registrada antes
   da próxima; continuar automaticamente; pedir apenas ação física indispensável;
   parar em falha de rollback, tela preta ou watchdog que não restaura.
-- Estado atual: `1.0.38` (tag anotada `v1.0.38` em `ba9ecb9`; produto em
-  `90ffb7e`). Gate final independente no HEAD `bd80f2b` da branch
-  `fix/1.0.38-hardening`: build Debug/Release 0 avisos/0 erros, **526 testes**
-  (85 App + 441 Core), smoke 1020×780 pt/en e i18n 243/243; **aprovado com
-  ressalvas** (§12 de `docs/test-checklist-1.0.38.md`). A 1.0.38 foi validada em
-  campo e está **retida, não publicada**; o aceite final em hardware/TV segue
-  pendente. Os fixes de restore/toggle pós-tag estão em `fix/1.0.38-hardening`
-  (`bd80f2b`) e também não foram publicados. Última release pública: `v1.0.37`
+- Estado atual: `1.0.39` **preparado, não instalado e não publicado**. Base
+  `85a3b9c`; commit de release `40481e3`. O gate do QA informa **532 testes**
+  (444 Core + 88 App), build Debug/Release 0 avisos/0 erros, smoke
+  1020/780/640 pt/en e i18n 245/245. O instalador 1.0.39 foi gerado de worktree
+  limpo (`1.0.39+40481e3`, 84.369.091 bytes, SHA-256
+  `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`);
+  falta instalar/validar em conta padrão e hardware/TV. A 1.0.38 segue validada
+  em campo e **retida, não publicada**. Última release pública: `v1.0.37`
   (pré-release, 30/11/2026). O item 16 abaixo é histórico do candidato 1.0.33.
 
 ## Status das fases
@@ -26,6 +26,7 @@
 | P7b release | **Aceita** | Instalador em conta padrão, autostart, reinstalação, desinstalação e tag `v1.0.0` |
 | Candidatos 1.0.21–1.0.33 | **Histórico** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D088); o item 16 preserva essa trilha e não é o estado atual |
 | 1.0.38 | **Validada em campo, retida; aceite de hardware/TV pendente** | Gate final `bd80f2b`: 526 testes (85 App + 441 Core), 0/0, smoke e i18n 243/243, aprovado com ressalvas; instalador 1.0.38 instalado e validado em campo, retido; fixes de restore/toggle em `fix/1.0.38-hardening` (`bd80f2b`), não publicados; checklist em `docs/test-checklist-1.0.38.md` |
+| 1.0.39 | **Preparado, não publicado** | Aurora, remoção da combinação/`KeyChip`, restore/`VerifySnapshot`, GDI, toggle em `Applying` e testes D086; gate 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 e i18n 245/245; instalador `1.0.39+40481e3` (84.369.091 bytes, SHA `2D3E71A9…32D4`), não instalado; notas em `docs/release-notes-1.0.39.md` |
 
 ## Fila, em ordem
 
@@ -351,25 +352,25 @@
 
 ## Próxima ação
 
-Concluir o aceite da **1.0.38** com o checklist
-[`docs/test-checklist-1.0.38.md`](test-checklist-1.0.38.md), com o usuário
-presente. O gate automatizado já passou em `bd80f2b` (526 testes, 0/0, smoke e
-i18n 243/243); faltam os itens de hardware/TV e a decisão de publicação. A
-1.0.38 está **retida, não publicada**, e não há release nova a anunciar.
+Instalar e validar o pacote **1.0.39** em conta padrão, sem elevação, com o
+usuário presente. O instalador foi gerado a partir de `85a3b9c` (commit de
+release `40481e3`) e está **não publicado**; falta o aceite de instalação,
+reinstalação, desinstalação e hardware/TV. Use o checklist da 1.0.38 como base
+para os itens ainda aplicáveis e acrescente a inspeção do shell Aurora.
 
-- A tag anotada `v1.0.38` aponta para `ba9ecb9` (commit de docs) e contém o
-  commit do produto `90ffb7e`; as notas e o instalador citam `90ffb7e`, não a
-  tag. O baseline em `ba9ecb9` tinha 504 testes; o gate final em `bd80f2b` tem
-  526 (85 App + 441 Core).
-- O instalador 1.0.38 (`1.0.38+90ffb7e`, 84.352.473 bytes, SHA-256
-  `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`) foi
-  instalado e validado em campo em 30/11/2026; repetir a instalação/upgrade no
-  aceite final conforme a §2 do checklist.
-- A branch `fix/1.0.38-hardening` (`bd80f2b`) reúne três fixes sobre a tag —
-  restore, token de rollback e pacing GDI. Ela é a base dos fixes ainda não
-  publicados e não substitui a validação de hardware/TV.
-- Depois do aceite: decidir a publicação com o lead/usuário, regerar ou
-  reaproveitar o instalador, confirmar SHA-256 e tag, e atualizar README,
-  capturas oficiais e este arquivo. Sem decisão, nada é publicado.
+- Instalador: `artifacts/installer-1.0.39/cf5c2610.../output/CouchPad-Setup-1.0.39-win-x64.exe`,
+  84.369.091 bytes, SHA-256
+  `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`,
+  product version `1.0.39+40481e3`; App e rescue `1.0.39.0`.
+- Gate do QA: 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 pt/en e
+  i18n 245/245 na base. A Aurora tem medições de UI a 125%, mas não validação
+  em TV.
+- Riscos a observar no aceite: `WaitForPoll` bloqueante por até 6 s, rollback
+  com token default e o shell Aurora sem hardware/TV.
+- Depois do aceite: decidir a publicação com o lead/usuário, confirmar bytes,
+  SHA-256 e tag, e atualizar README, capturas oficiais e este arquivo. Sem
+  decisão, nada é publicado nem tagueado.
+- A 1.0.38 continua retida; a tag `v1.0.38` e o instalador de `90ffb7e` não
+  foram reescritos.
 - Continuam fora desta fila: reconexão do watcher com evidência independente,
   HDR e notificações nativas.

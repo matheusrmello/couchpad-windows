@@ -29,6 +29,10 @@
   build Debug/Release 0/0, smoke 1020/780/640 pt/en e i18n 245/245.
 - Documentação sincronizada: `docs/ui-spec.md`, checklist de a11y,
   `docs/codebase-map.md`, D092, fila de validação e estas notas de release.
+- Instalador gerado de worktree limpo no commit `40481e3`, com product version
+  `1.0.39+40481e3`: 84.369.091 bytes, SHA-256
+  `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`.
+  **Preparado, não publicado.**
 
 ## 1.0.38 (validada em campo, retida aguardando decisão de publicação)
 
