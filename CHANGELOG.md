@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado
+## 1.0.39 (2026-12-01, preparado; não publicado)
 
 - Redesign Aurora do shell: hero full-width com título/subtítulo de estado e o
   único toggle “Ouvindo gamepad”; superfícies de vidro com gradiente, borda
@@ -9,11 +9,26 @@
 - Cabeçalho concentra marca, idioma, pill de estado e aviso de atualização; em
   largura estreita as ações quebram para uma segunda linha. O seletor de idioma
   sai do rodapé.
-- O shell fica com 8 cards em masonry: Automação, Display, TV, Gamepad,
-  Contagem, Transição, Launchers e Parâmetros. O card de combinação e o controle
-  `KeyChip` foram removidos; as chaves `section.combo`/`combo.*` saem dos
-  catálogos e entram as chaves `hero.*`, com 245 chaves em cada idioma.
-- Sem número de versão ou data de release; a versão exibida continua 1.0.38.
+- O shell fica com 8 cards em masonry 3/2/1 em 1020/780/640: Automação, Display,
+  TV, Gamepad, Contagem, Transição, Launchers e Parâmetros. O card de combinação
+  e o controle `KeyChip` foram removidos; as chaves `section.combo`/`combo.*`
+  saem dos catálogos e entram as chaves `hero.*`, com 245 chaves em cada idioma.
+- No card TV, com resolução Automática a taxa de atualização mostra o item
+  “Automático” explícito em vez de uma caixa vazia; com modo concreto, a lista
+  continua só com as taxas reais.
+- Estabiliza o restore e o `VerifySnapshot` com polling de janela, deadline
+  fail-closed, revalidação do gate de rescue a cada iteração e waits
+  canceláveis; o journal e o rollback continuam cobertos por testes.
+- A re-resolução GDI segue o rename `DISPLAYn` e fica limitada a uma tentativa
+  por intervalo, sem spin até o deadline; o cancelamento durante o poll e o
+  rollback ainda são exercitados por teste.
+- O toggle de automação permanece desabilitado durante `Applying` e reabilita
+  após `Active`/`Error`; `SyncAutomation` durante o apply tem teste próprio.
+- Cobertura D086: fencing do poll de topologia, decisão incerta e rescue
+  exercitados nos testes de display. Gate do QA: 532 testes (444 Core + 88 App),
+  build Debug/Release 0/0, smoke 1020/780/640 pt/en e i18n 245/245.
+- Documentação sincronizada: `docs/ui-spec.md`, checklist de a11y,
+  `docs/codebase-map.md`, D092, fila de validação e estas notas de release.
 
 ## 1.0.38 (validada em campo, retida aguardando decisão de publicação)
 
