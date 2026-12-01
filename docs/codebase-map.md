@@ -27,7 +27,7 @@ packaging/     Build-Installer.ps1, Copy-InstallerToDownloads.ps1, CouchPad.iss
 tools/         15 harnesses de hardware/processo (console, fora da solução)
 .opencode/     agents/ (6) e skills/ (5 pacotes couchpad-*)
 analysis/      diretório reservado à REA (`analysis/shiftpad-2.2.0`, vazio no checkout)
-.build/        não existe neste repositório; AGENTS.md aponta o SDK local em `C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe`
+.build/        não existe neste repositório; AGENTS.md aponta o SDK portátil 10.0.403 em `C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe`
 artifacts/     local e ignorado pelo Git (logs e instaladores por versão)
 ```
 
@@ -83,7 +83,7 @@ Verificação factual: todos os `DllImport` estão em `Platform.Windows` (`Windo
 | Perfis de ambiente | `Core/Settings/EnvironmentProfile.cs`; `App/ViewModels/MainWindowViewModel.Profiles.cs`, `EnvironmentProfileOption.cs` | `ActiveProfileId` espelhado nos campos de hardware (D076) |
 | Journal / rescue | `Core/Automation/SessionJournalEntry.cs`, `JsonSessionJournalStore.cs`, `RescueGuard.cs`; `Platform.Windows/RescueTransactionContext.cs`, `RescueDecisionStore.cs`, `RescueWatchdogLoop.cs`, `RescueLogonTask.cs`, `StartupRecovery.cs`, `StartupRecoveryAttempts.cs`, `StartupLaunchSequence.cs`, `RescueFailureLog.cs`, `WindowsAssistedRecovery.cs`; `src/CouchPad.Rescue/Program.cs` | Journal `pending` antes do apply e `active` depois; `IRescueLease` com `commit/abort/abandon` e `FailureToken` |
 | Settings / persistência | `Core/Settings/AppSettings.cs`, `JsonAppSettingsStore.cs`, `Storage/AppPaths.cs` | JSON camelCase, escrita atômica `.tmp` + move, `.bak` de arquivo corrompido, `JsonExtensionData` preserva chaves desconhecidas |
-| Localização | `Core/Localization/AppLanguage.cs`; `App/Localization/LocalizationService.cs`, `TrExtension.cs`, `Strings.pt-BR.json`, `Strings.en.json` | 232 chaves planas em cada catálogo |
+| Localização | `Core/Localization/AppLanguage.cs`; `App/Localization/LocalizationService.cs`, `TrExtension.cs`, `Strings.pt-BR.json`, `Strings.en.json` | 243 chaves planas em cada catálogo (1.0.38) |
 | Tema / componentes | `App/Themes/Tokens.axaml` (56 chaves `CouchPad.*`), `Components.axaml` (6 `ControlTheme`), `Controls.axaml` (50 `Style`); `App/Controls/Card.cs`, `ActionButton.cs`, `StatusPill.cs`, `StatusRow.cs`, `KeyChip.cs`, `PathPicker.cs` | `ActionButton` com `Variant` e `State` e pseudo-classes |
 | Updates | `App/Updates/GitHubUpdateCheck.cs`, `App/ViewModels/MainWindowViewModel.Updates.cs` | Consulta releases públicas do GitHub, cache de 1 dia em `update-cache.json`, `TimeProvider` injetado |
 | Launchers | `Core/Launchers/LauncherService.cs`; `Platform.Windows/WindowsLauncherService.cs` | `Steam` e `Hydra`; só fecha processo que ele próprio iniciou |
@@ -109,7 +109,7 @@ Verificação factual: todos os `DllImport` estão em `Platform.Windows` (`Windo
 
 ## 8. Padrões de i18n
 
-- Dois catálogos planos: `src/CouchPad.App/Localization/Strings.pt-BR.json` e `Strings.en.json`, ambos com 232 chaves e cópia `PreserveNewest` para `Localization/`.
+- Dois catálogos planos: `src/CouchPad.App/Localization/Strings.pt-BR.json` e `Strings.en.json`, ambos com 243 chaves na 1.0.38 e cópia `PreserveNewest` para `Localization/`.
 - `LocalizationService` (singleton `Lazy`) indexa por chave, faz fallback para inglês, incrementa `Revision` e persiste `Language` em `AppSettings` sem derrubar a UI em falha.
 - `TrExtension`/`TrConverter` criam um `Binding` em `Revision`, então a UI se atualiza ao trocar idioma (inclusive bandeja, que reassina `PropertyChanged`).
 - Paridade validada por `tests/CouchPad.App.Tests/LocalizationCatalogTests.cs` (mesmas chaves nos dois arquivos, valores não vazios).
@@ -118,7 +118,7 @@ Verificação factual: todos os `DllImport` estão em `Platform.Windows` (`Windo
 ## 9. Build, testes e empacotamento
 
 ```powershell
-$dotnet = "C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe"
+$dotnet = "C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe"
 & $dotnet build CouchPad.slnx -c Debug
 & $dotnet test CouchPad.slnx -c Debug
 & $dotnet src\CouchPad.App\bin\Debug\net10.0\CouchPad.dll --smoke

@@ -65,7 +65,7 @@ Mudança que cruze a fronteira exige decisão em `docs/decisions.md`.
 ## Comandos
 
 ```powershell
-$dotnet = "C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe"
+$dotnet = "C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe"
 
 & $dotnet build CouchPad.slnx -c Debug
 & $dotnet build CouchPad.slnx -c Release
@@ -96,7 +96,9 @@ $dotnet = "C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe"
 
 ## Gotchas
 
-- Use o SDK absoluto acima; o `dotnet` do PATH não tem SDK.
+- Use o SDK absoluto acima: 10.0.403 portátil em
+  `C:\Users\Usuario\OpenBot\Shared\tools\dotnet10`. O `dotnet` do PATH pode não
+  ter SDK, e o caminho antigo `.build\dotnet-sdk` não existe nesta máquina.
 - Buildar só o App em árvore limpa não copia `CouchPad.Rescue.exe`; builde a
   solução.
 - Smoke e simulação usam settings isolados em `%TEMP%`; não confunda com o

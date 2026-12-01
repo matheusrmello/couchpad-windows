@@ -1,20 +1,18 @@
 # Fila de validação sequencial
 
-- Data: 2026-11-27
+- Data: 2026-12-01
 - Regra: `AGENTS.md` — uma validação por vez, com evidência registrada antes
   da próxima; continuar automaticamente; pedir apenas ação física indispensável;
   parar em falha de rollback, tela preta ou watchdog que não restaura.
-- Estado atual: candidato `1.0.33` (25/11/2026); 463 testes (75 App + 388
-  Core) no commit `e948c12`, build Debug/Release 0 avisos/0 erros e smoke
-  1020×780 pt/en relatados pelo lead em 27/11/2026. Gates anteriores: 462, 460
-  (75 App + 385 Core, HEAD `b16812b` com o teste do M1) e 457 antes do M1. O
-  instalador 1.0.33 foi gerado de worktree limpo no commit `e948c12`
-  (84.371.226 bytes, SHA-256
-  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`) e **não
-  foi instalado**: o instalado segue o de `9c68bf8`, que fica superseded com o de
-  17:03 e o de 25/11, até a recuperação assistida liberar a tela. A validação
-  pelo checklist de 6 etapas está pendente e não há release a publicar. Última
-  release pública confirmada no GitHub: `v1.0.10` (pré-release, 13/11/2026).
+- Estado atual: `1.0.38` (tag anotada `v1.0.38` em `ba9ecb9`; produto em
+  `90ffb7e`). Gate final independente no HEAD `bd80f2b` da branch
+  `fix/1.0.38-hardening`: build Debug/Release 0 avisos/0 erros, **526 testes**
+  (85 App + 441 Core), smoke 1020×780 pt/en e i18n 243/243; **aprovado com
+  ressalvas** (§12 de `docs/test-checklist-1.0.38.md`). A 1.0.38 foi validada em
+  campo e está **retida, não publicada**; o aceite final em hardware/TV segue
+  pendente. Os fixes de restore/toggle pós-tag estão em `fix/1.0.38-hardening`
+  (`bd80f2b`) e também não foram publicados. Última release pública: `v1.0.37`
+  (pré-release, 30/11/2026). O item 16 abaixo é histórico do candidato 1.0.33.
 
 ## Status das fases
 
@@ -26,7 +24,8 @@
 | P6 rescue/tray/autostart | Aceita em 13/11/2026 | Logon, bandeja, recuperação assistida e autostart verificados |
 | P7a docs/a11y/screenshots | **Aceita em 13/11/2026** | A11y, i18n, UIAutomation, screenshots e notas concluídos; Narrator/NVDA manual pendente |
 | P7b release | **Aceita** | Instalador em conta padrão, autostart, reinstalação, desinstalação e tag `v1.0.0` |
-| Candidatos 1.0.21–1.0.33 | **Em validação** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D088); 463 testes no commit `e948c12`, com o M1 fechado e a correção de escala (D088); instalador de `e948c12` gerado de worktree limpo (84.371.226 bytes, SHA `25326DED…D573`) e ainda não instalado, com os de `9c68bf8`, 17:03 e 25/11 superseded; o build final ainda não foi validado em hardware |
+| Candidatos 1.0.21–1.0.33 | **Histórico** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D088); o item 16 preserva essa trilha e não é o estado atual |
+| 1.0.38 | **Validada em campo, retida; aceite de hardware/TV pendente** | Gate final `bd80f2b`: 526 testes (85 App + 441 Core), 0/0, smoke e i18n 243/243, aprovado com ressalvas; instalador 1.0.38 instalado e validado em campo, retido; fixes de restore/toggle em `fix/1.0.38-hardening` (`bd80f2b`), não publicados; checklist em `docs/test-checklist-1.0.38.md` |
 
 ## Fila, em ordem
 
@@ -246,7 +245,13 @@
   chord.
 - **Pendente:** publicar.
 
-### 16. Automação na TV — candidato 1.0.33
+### 16. Automação na TV — candidato 1.0.33 (histórico)
+
+> **Histórico:** esta seção descreve o candidato 1.0.33 e seus 463 testes. O
+> estado atual é a 1.0.38, com o checklist em
+> `docs/test-checklist-1.0.38.md` e os fixes de restore/toggle em
+> `fix/1.0.38-hardening` (`bd80f2b`), ainda não publicados. Não use os números
+> desta seção como gate vigente.
 
 - **Dono:** OpenCode.
 - **Status:** implementado e documentado; o instalador 1.0.33 do release foi
@@ -346,32 +351,25 @@
 
 ## Próxima ação
 
-Validar a 1.0.33 com o instalador já gerado de `e948c12`, que ainda **não está
-instalado**: instalá-lo quando a recuperação assistida liberar a tela e então
-seguir o checklist de 6 etapas do item 16, com o usuário presente. A validação
-**não está concluída** e não há release a publicar. O gate documentado é build
-Debug/Release 0/0, **463 testes** (75 App + 388 Core) no commit `e948c12` e
-smoke 1020×780 pt/en; 462, 460 e 457 são gates anteriores. O gate foi relatado
-pelo lead e não foi reexecutado nesta atualização de documentação.
+Concluir o aceite da **1.0.38** com o checklist
+[`docs/test-checklist-1.0.38.md`](test-checklist-1.0.38.md), com o usuário
+presente. O gate automatizado já passou em `bd80f2b` (526 testes, 0/0, smoke e
+i18n 243/243); faltam os itens de hardware/TV e a decisão de publicação. A
+1.0.38 está **retida, não publicada**, e não há release nova a anunciar.
 
-- O instalador do release, de `e948c12`, está em
-  `artifacts/installer-1.0.33/e7fb034e.../output/` (84.371.226 bytes, SHA-256
-  `25326DEDE01C65AF5679EED8E013B96392ECF6DAF9660DE4DB590B70CA69D573`) e não foi
-  instalado. O instalado no momento é o de `9c68bf8` (84.340.703 bytes, SHA-256
-  `BF189F1823C9FBB621A914F7185B6726C71D3D550DA9C82077F169AFCD6F8DBD`), que fica
-  superseded e não inclui a correção de escala de `e948c12`.
-- O instalador de 17:03 (`f6a034b9.../output/`, 84.366.565 bytes) também fica
-  superseded, sem registro de instalação.
-- A rodada de 16:42–16:44 já usava um binário com D087, com trigger e
-  configuração não documentados; não serve como etapa 1, apenas como primeira
-  ocorrência do caminho de flags em hardware.
-- O instalador de 25/11/2026 fica **superseded** e **não tem valor de teste**:
-  foi construído antes dos 11 arquivos e não contém a ativação por flags (D087)
-  nem o fallback de `InternalOnly` restrito ao monitor interno.
-- Não há release 1.0.33 publicada. A última release pública é a
-  [v1.0.10](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.10)
-  (pré-release, 13/11/2026).
-- Após a validação: confirmar o SHA-256 do instalador instalado, a tag e as
-  notas, e atualizar README, capturas oficiais (hoje 1.0.24) e este arquivo.
+- A tag anotada `v1.0.38` aponta para `ba9ecb9` (commit de docs) e contém o
+  commit do produto `90ffb7e`; as notas e o instalador citam `90ffb7e`, não a
+  tag. O baseline em `ba9ecb9` tinha 504 testes; o gate final em `bd80f2b` tem
+  526 (85 App + 441 Core).
+- O instalador 1.0.38 (`1.0.38+90ffb7e`, 84.352.473 bytes, SHA-256
+  `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`) foi
+  instalado e validado em campo em 30/11/2026; repetir a instalação/upgrade no
+  aceite final conforme a §2 do checklist.
+- A branch `fix/1.0.38-hardening` (`bd80f2b`) reúne três fixes sobre a tag —
+  restore, token de rollback e pacing GDI. Ela é a base dos fixes ainda não
+  publicados e não substitui a validação de hardware/TV.
+- Depois do aceite: decidir a publicação com o lead/usuário, regerar ou
+  reaproveitar o instalador, confirmar SHA-256 e tag, e atualizar README,
+  capturas oficiais e este arquivo. Sem decisão, nada é publicado.
 - Continuam fora desta fila: reconexão do watcher com evidência independente,
   HDR e notificações nativas.
