@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using CouchPad.App.Controls;
 using CouchPad.App.Localization;
 using CouchPad.App.ViewModels;
@@ -47,6 +48,41 @@ public sealed class MainWindowViewModelApplyingTests
 
         display.Release();
         await WaitUntilAsync(() => vm.CanToggleAutomation, "toggle refeito depois do apply");
+        Assert.Equal(1, audio.ApplyCalls);
+        Assert.True(vm.AutomationEnabled);
+    }
+
+    [Fact]
+    public async Task Syncing_settings_during_applying_keeps_automation_enabled()
+    {
+        var store = EnabledStore();
+        LocalizationService.Instance.Initialize(store);
+        var gamepad = new SimulatedGamepadWatcher();
+        var display = new GatedDisplay();
+        var audio = new RecordingAudio();
+        var vm = CreateViewModel(store, gamepad, display, audio);
+
+        gamepad.Connect();
+        await display.Started.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(vm.CanToggleAutomation);
+
+        // Mesmo caminho do seletor de atraso na UI: PersistSettings + SyncAutomation
+        // com o apply ainda em Applying (MainWindowViewModel.cs:855). Com
+        // CanToggleAutomation no BuildAutomationSettings, isso enviaria
+        // Enabled = false e desligaria a automação no meio do apply.
+        vm.ActivationDelayIndex = 1;
+
+        var coordinator = CoordinatorOf(vm);
+        Assert.Equal(AutomationState.Applying, coordinator.State);
+        Assert.True(coordinator.Settings.Enabled);
+        Assert.True(vm.AutomationEnabled);
+        Assert.False(vm.CanToggleAutomation);
+        Assert.Equal(0, display.RestoreCalls);
+        Assert.Equal(0, audio.ApplyCalls);
+
+        display.Release();
+        await WaitUntilAsync(() => vm.CanToggleAutomation, "toggle refeito depois do apply");
+        Assert.Equal(1, display.ApplyCalls);
         Assert.Equal(1, audio.ApplyCalls);
         Assert.True(vm.AutomationEnabled);
     }
@@ -123,6 +159,17 @@ public sealed class MainWindowViewModelApplyingTests
         IAudioService audio) =>
         new(LocalizationService.Instance, store, new FakeJournal(),
             gamepadWatcher: gamepad, displayService: display, audioService: audio);
+
+    /// <summary>
+    /// O coordenador é montado dentro do ViewModel; ler Settings.Enabled é a única
+    /// forma de provar o que o SyncAutomation enviou sem abrir um seam de produção.
+    /// </summary>
+    private static AutomationCoordinator CoordinatorOf(MainWindowViewModel vm)
+    {
+        var field = typeof(MainWindowViewModel).GetField("_coordinator", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("MainWindowViewModel._coordinator não encontrado.");
+        return (AutomationCoordinator)field.GetValue(vm)!;
+    }
 
     private static async Task WaitUntilAsync(Func<bool> condition, string what, int timeoutMs = 5000)
     {
