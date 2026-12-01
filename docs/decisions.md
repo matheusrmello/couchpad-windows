@@ -538,6 +538,31 @@
 
 **Evidência.** Implementação em `3ecb844`; 1.0.38 no commit `90ffb7e` com 504 testes (81 App + 423 Core), build Debug/Release 0/0, smoke 1020x780 pt/en e filtro de escala 4/4; instalador 1.0.38 de 84.352.473 bytes, SHA-256 `4AC4D5AB7B9707BECED784D9CF1158734960E6D01B7DA8BC7FB9681AC90460EE`. Em campo (30/11/2026): dropdown exato com Automático, 3840×2160 e 1920×1080; 1080p 100–200 e 4K 100–300; 1080p/100 = 96 dpi e 4K/225 = 216 dpi; 2560x1080 abriu em Automático sem apply e sem regravar; 2560x1440/225 abriu em Automático com 225 preservada e caiu no 4K60, sem exercitar o clamp 200; a TV não anunciou 120 Hz em 1080p. `field_validation=passed`; settings preservado e restaurado do backup `A64796C4…`. Status: validada em campo, retida aguardando decisão de publicação; não publicada.
 
+## D092 - Direção visual "Aurora" na 1.0.39
+
+- Data: 2026-12-01
+- Decisão: adotar a primeira passada do redesign Aurora no App, sem tocar em
+  lógica de display/áudio: superfícies de vidro com gradiente de SurfaceRaised
+  para Surface, borda translúcida de 1 px, raio 14 (cards) e 18 (hero), sombra
+  suave, dois brilhos radiais estáticos no fundo, hero full-width com o único
+  toggle "Ouvindo gamepad" e o card de combinação removido (com o controle
+  KeyChip, que só existia na galeria). Tokens novos ficam em `Tokens.axaml`;
+  nenhuma cor literal fora dele. O idioma passa do rodapé para o cabeçalho.
+- Motivo: o shell de 1.0.38 já validado pedia hierarquia e leitura melhores; a
+  automação é a função principal e ganhou uma faixa de estado própria.
+- Impacto: o toggle sai do card de automação e passa a existir só no hero, com
+  o mesmo binding e a guarda `CanToggleAutomation` (desabilitado em Applying).
+  A ordem de foco dos cards é preservada; o masonry fica 3/2/3 em
+  1020/780/640. Chips de tecla e as chaves `section.combo`/`combo.*` saem dos
+  catálogos; o hero usa 12 chaves novas e os dois catálogos ficam com 245
+  chaves. O mockup HTML serve só de referência visual: blur e as animações de
+  deriva do mockup não foram portados (brilho radial estático e entrada por
+  opacidade de 200 ms com stagger de 24 ms).
+- Evidência: tokens em `Themes/Tokens.axaml`, componentes em
+  `Themes/Components.axaml`/`Controls.axaml`, shell em
+  `Views/MainWindow.axaml`, animação de entrada em `MainWindow.axaml.cs`;
+  529 testes, build Debug/Release 0/0 e smoke 1020x780 e 640x640 em pt/en.
+
 ## Formato de nova decisão
 
 ```md

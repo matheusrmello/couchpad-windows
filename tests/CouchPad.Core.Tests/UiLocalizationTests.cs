@@ -14,7 +14,6 @@ public sealed class UiLocalizationTests
         "section.display",
         "section.tv",
         "section.gamepad",
-        "section.combo",
         "section.settings",
         "section.transition",
         "section.launchers",
@@ -26,7 +25,6 @@ public sealed class UiLocalizationTests
         "DisplayCard",
         "TvCard",
         "GamepadCard",
-        "ComboCard",
         "SettingsCard",
         "CountdownCard",
         "TransitionCard",
@@ -108,6 +106,47 @@ public sealed class UiLocalizationTests
     }
 
     [Fact]
+    public void Main_window_has_a_single_automation_toggle_in_the_hero()
+    {
+        var xaml = File.ReadAllText(Path.Combine(ViewsDirectory(), "MainWindow.axaml"));
+
+        Assert.Contains("x:Name=\"HeroCard\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("HeroTitleText", xaml, StringComparison.Ordinal);
+        Assert.Contains("HeroSubtitleText", xaml, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(xaml, "IsChecked=\"\\{Binding AutomationEnabled\\}\"").Cast<Match>());
+        Assert.Contains("IsEnabled=\"{Binding CanToggleAutomation}\"", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Removed_combination_card_leaves_no_remnants()
+    {
+        var forbidden = new[]
+        {
+            "Combo" + "Card",
+            "section." + "combo",
+            "combo" + ".",
+            "Combina" + "ção",
+            "Key" + "Chip",
+        };
+
+        var offenders = Directory
+            .EnumerateFiles(FindRepositoryRoot(), "*", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => path.EndsWith(".axaml", StringComparison.Ordinal)
+                || path.EndsWith(".cs", StringComparison.Ordinal)
+                || path.EndsWith(".json", StringComparison.Ordinal))
+            .SelectMany(path => forbidden
+                .Where(token => File.ReadAllText(path).Contains(token, StringComparison.Ordinal))
+                .Select(token => $"{path}: {token}"))
+            .OrderBy(entry => entry, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
     public void Main_window_is_composed_from_shared_controls()
     {
         var xaml = File.ReadAllText(Path.Combine(ViewsDirectory(), "MainWindow.axaml"));
@@ -133,7 +172,6 @@ public sealed class UiLocalizationTests
 
             Assert.DoesNotContain("Classes=\"card\"", xaml, StringComparison.Ordinal);
             Assert.DoesNotContain("Classes=\"pill", xaml, StringComparison.Ordinal);
-            Assert.DoesNotContain("Classes=\"keyChip\"", xaml, StringComparison.Ordinal);
             Assert.DoesNotContain("Classes=\"pathBox\"", xaml, StringComparison.Ordinal);
         }
     }
@@ -221,7 +259,6 @@ public sealed class UiLocalizationTests
         "Card",
         "StatusPill",
         "StatusRow",
-        "KeyChip",
         "PathPicker",
         "ActionButton",
     };

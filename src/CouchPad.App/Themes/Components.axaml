@@ -5,17 +5,27 @@
 
   <!-- Card -->
   <ControlTheme x:Key="{x:Type controls:Card}" TargetType="controls:Card">
-    <Setter Property="Background" Value="{DynamicResource CouchPad.Surface}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.Border}" />
+    <Setter Property="Background" Value="{DynamicResource CouchPad.CardGlass}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.GlassBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource CouchPad.Radius.CardLarge}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource CouchPad.Radius.Card}" />
     <Setter Property="Padding" Value="{DynamicResource CouchPad.Padding.Card}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform"
+                                       Duration="0:0:0.18"
+                                       Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="CardRoot"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="{DynamicResource CouchPad.Shadow.Card}"
                 Padding="{TemplateBinding Padding}">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -42,6 +52,15 @@
       </ControlTemplate>
     </Setter>
 
+    <Style Selector="^:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-2px)" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.GlassBorderHover}" />
+    </Style>
+
+    <Style Selector="^:pointerover /template/ Border#CardRoot">
+      <Setter Property="BoxShadow" Value="{DynamicResource CouchPad.Shadow.CardHover}" />
+    </Style>
+
     <Style Selector="^:attention">
       <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.Warning}" />
     </Style>
@@ -61,7 +80,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.Border}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource CouchPad.Radius.Pill}" />
-    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="Padding" Value="11,5" />
     <Setter Property="Foreground" Value="{DynamicResource CouchPad.TextSecondary}" />
     <Setter Property="FontSize" Value="{DynamicResource CouchPad.FontSize.Caption}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -74,10 +93,10 @@
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{TemplateBinding Padding}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="7">
             <Ellipse Name="Dot"
-                     Width="8"
-                     Height="8"
+                     Width="7"
+                     Height="7"
                      IsVisible="{TemplateBinding ShowDot}"
                      Fill="{TemplateBinding Foreground}"
                      VerticalAlignment="Center" />
@@ -94,7 +113,7 @@
 
     <Style Selector="^:accent">
       <Setter Property="Background" Value="{DynamicResource CouchPad.AccentMuted}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.AccentMuted}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.AccentLine}" />
       <Setter Property="Foreground" Value="{DynamicResource CouchPad.Accent}" />
     </Style>
 
@@ -163,32 +182,6 @@
     <Style Selector="^:danger /template/ TextBlock#ValueText">
       <Setter Property="Foreground" Value="{DynamicResource CouchPad.Danger}" />
     </Style>
-  </ControlTheme>
-
-  <!-- KeyChip -->
-  <ControlTheme x:Key="{x:Type controls:KeyChip}" TargetType="controls:KeyChip">
-    <Setter Property="Width" Value="30" />
-    <Setter Property="Height" Value="30" />
-    <Setter Property="CornerRadius" Value="{DynamicResource CouchPad.Radius.Control}" />
-    <Setter Property="Background" Value="{DynamicResource CouchPad.SurfaceSunken}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.BorderStrong}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{TemplateBinding CornerRadius}">
-          <TextBlock Text="{TemplateBinding Text}"
-                     FontFamily="{DynamicResource CouchPad.FontFamily.Mono}"
-                     FontSize="{DynamicResource CouchPad.FontSize.Mono}"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource CouchPad.TextPrimary}"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center" />
-        </Border>
-      </ControlTemplate>
-    </Setter>
   </ControlTheme>
 
   <!-- PathPicker -->

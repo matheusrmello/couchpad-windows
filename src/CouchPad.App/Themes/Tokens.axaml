@@ -22,6 +22,24 @@
   <Color x:Key="CouchPad.Color.Danger">#EB5757</Color>
   <Color x:Key="CouchPad.Color.DangerMuted">#35191B</Color>
 
+  <!-- Aurora: vidro, brilhos e sombras -->
+  <Color x:Key="CouchPad.Color.GlassTop">#B81F2023</Color>
+  <Color x:Key="CouchPad.Color.GlassBottom">#E617181A</Color>
+  <Color x:Key="CouchPad.Color.GlassBorder">#14FFFFFF</Color>
+  <Color x:Key="CouchPad.Color.GlassBorderHover">#1FFFFFFF</Color>
+  <Color x:Key="CouchPad.Color.HeroTop">#D91F2023</Color>
+  <Color x:Key="CouchPad.Color.HeroBottom">#EB111214</Color>
+  <Color x:Key="CouchPad.Color.BrandTop">#33243027</Color>
+  <Color x:Key="CouchPad.Color.BrandBottom">#F215181A</Color>
+  <Color x:Key="CouchPad.Color.BrandBorder">#472FD07A</Color>
+  <Color x:Key="CouchPad.Color.AccentGlow">#472FD07A</Color>
+  <Color x:Key="CouchPad.Color.AccentGlowFade">#002FD07A</Color>
+  <Color x:Key="CouchPad.Color.InfoGlow">#338CC6FF</Color>
+  <Color x:Key="CouchPad.Color.InfoGlowFade">#008CC6FF</Color>
+  <Color x:Key="CouchPad.Color.DividerFade">#002FD07A</Color>
+  <Color x:Key="CouchPad.Color.AccentLine">#592FD07A</Color>
+  <Color x:Key="CouchPad.Color.ControlBorder">#7A8087</Color>
+
   <SolidColorBrush x:Key="CouchPad.Background" Color="{StaticResource CouchPad.Color.Background}" />
   <SolidColorBrush x:Key="CouchPad.Surface" Color="{StaticResource CouchPad.Color.Surface}" />
   <SolidColorBrush x:Key="CouchPad.SurfaceRaised" Color="{StaticResource CouchPad.Color.SurfaceRaised}" />
@@ -41,15 +59,63 @@
   <SolidColorBrush x:Key="CouchPad.WarningMuted" Color="{StaticResource CouchPad.Color.WarningMuted}" />
   <SolidColorBrush x:Key="CouchPad.Danger" Color="{StaticResource CouchPad.Color.Danger}" />
   <SolidColorBrush x:Key="CouchPad.DangerMuted" Color="{StaticResource CouchPad.Color.DangerMuted}" />
+  <SolidColorBrush x:Key="CouchPad.GlassBorder" Color="{StaticResource CouchPad.Color.GlassBorder}" />
+  <SolidColorBrush x:Key="CouchPad.GlassBorderHover" Color="{StaticResource CouchPad.Color.GlassBorderHover}" />
+  <SolidColorBrush x:Key="CouchPad.AccentLine" Color="{StaticResource CouchPad.Color.AccentLine}" />
+  <SolidColorBrush x:Key="CouchPad.BrandBorder" Color="{StaticResource CouchPad.Color.BrandBorder}" />
+  <SolidColorBrush x:Key="CouchPad.ControlBorder" Color="{StaticResource CouchPad.Color.ControlBorder}" />
+
+  <!-- Vidro: gradiente vertical sutil de SurfaceRaised para Surface. -->
+  <LinearGradientBrush x:Key="CouchPad.CardGlass" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.GlassTop}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.GlassBottom}" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="CouchPad.HeroGlass" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.HeroTop}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.HeroBottom}" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="CouchPad.BrandMark" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.BrandTop}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.BrandBottom}" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="CouchPad.DividerAccent" StartPoint="0%,0%" EndPoint="100%,0%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.Accent}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.DividerFade}" />
+  </LinearGradientBrush>
+
+  <!-- Brilhos radiais estaticos: verde a esquerda, azul a direita. -->
+  <RadialGradientBrush x:Key="CouchPad.Glow.Accent" Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.AccentGlow}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.AccentGlowFade}" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="CouchPad.Glow.Info" Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.InfoGlow}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.InfoGlowFade}" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="CouchPad.HeroGlow" Center="0%,0%" GradientOrigin="0%,0%" RadiusX="60%" RadiusY="90%">
+    <GradientStop Offset="0" Color="{StaticResource CouchPad.Color.AccentGlow}" />
+    <GradientStop Offset="1" Color="{StaticResource CouchPad.Color.AccentGlowFade}" />
+  </RadialGradientBrush>
+
+  <BoxShadows x:Key="CouchPad.Shadow.Card">0 10 28 0 #38000000</BoxShadows>
+  <BoxShadows x:Key="CouchPad.Shadow.CardHover">0 16 34 0 #4D000000</BoxShadows>
+  <BoxShadows x:Key="CouchPad.Shadow.Hero">0 18 40 0 #61000000</BoxShadows>
 
   <!-- Tipografia -->
   <FontFamily x:Key="CouchPad.FontFamily">Segoe UI Variable, Inter, Segoe UI</FontFamily>
   <FontFamily x:Key="CouchPad.FontFamily.Mono">Cascadia Mono, Consolas, Segoe UI</FontFamily>
+  <x:Double x:Key="CouchPad.FontSize.Hero">26</x:Double>
   <x:Double x:Key="CouchPad.FontSize.Display">28</x:Double>
   <x:Double x:Key="CouchPad.FontSize.H1">20</x:Double>
   <x:Double x:Key="CouchPad.FontSize.CardTitle">15</x:Double>
   <x:Double x:Key="CouchPad.FontSize.Body">13</x:Double>
   <x:Double x:Key="CouchPad.FontSize.Caption">11</x:Double>
+  <x:Double x:Key="CouchPad.FontSize.Eyebrow">10.5</x:Double>
   <x:Double x:Key="CouchPad.FontSize.Mono">12</x:Double>
 
   <!-- Espaçamento -->
@@ -62,7 +128,7 @@
 
   <!-- Raios -->
   <CornerRadius x:Key="CouchPad.Radius.Control">8</CornerRadius>
-  <CornerRadius x:Key="CouchPad.Radius.Card">12</CornerRadius>
-  <CornerRadius x:Key="CouchPad.Radius.CardLarge">14</CornerRadius>
+  <CornerRadius x:Key="CouchPad.Radius.Card">14</CornerRadius>
+  <CornerRadius x:Key="CouchPad.Radius.CardLarge">18</CornerRadius>
   <CornerRadius x:Key="CouchPad.Radius.Pill">999</CornerRadius>
 </ResourceDictionary>

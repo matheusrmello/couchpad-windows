@@ -31,6 +31,35 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
+  <!-- Hero Aurora -->
+  <Style Selector="TextBlock.eyebrow">
+    <Setter Property="FontSize" Value="{DynamicResource CouchPad.FontSize.Eyebrow}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource CouchPad.Accent}" />
+  </Style>
+
+  <Style Selector="TextBlock.heroTitle">
+    <Setter Property="FontSize" Value="{DynamicResource CouchPad.FontSize.Hero}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource CouchPad.TextPrimary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.heroSub">
+    <Setter Property="FontSize" Value="{DynamicResource CouchPad.FontSize.Body}" />
+    <Setter Property="Foreground" Value="{DynamicResource CouchPad.TextSecondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="MaxWidth" Value="520" />
+  </Style>
+
+  <Style Selector="Border.heroToggle">
+    <Setter Property="Background" Value="{DynamicResource CouchPad.SurfaceSunken}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CouchPad.GlassBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource CouchPad.Radius.Card}" />
+    <Setter Property="Padding" Value="14,10" />
+  </Style>
+
   <!-- Botões -->
   <Style Selector="Button.secondary">
     <Setter Property="Background" Value="{DynamicResource CouchPad.SurfaceRaised}" />
@@ -250,7 +279,7 @@
           <Border Name="SwitchTrack"
                   CornerRadius="12"
                   Background="{DynamicResource CouchPad.SurfaceSunken}"
-                  BorderBrush="{DynamicResource CouchPad.BorderStrong}"
+                  BorderBrush="{DynamicResource CouchPad.ControlBorder}"
                   BorderThickness="1" />
           <Ellipse Name="SwitchKnob"
                    Width="18"
@@ -258,7 +287,16 @@
                    Fill="{DynamicResource CouchPad.TextSecondary}"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Center"
-                   Margin="3,0,0,0" />
+                   Margin="3,0,0,0"
+                   RenderTransform="translateX(0px)">
+            <Ellipse.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform"
+                                               Duration="0:0:0.22"
+                                               Easing="CubicEaseOut" />
+              </Transitions>
+            </Ellipse.Transitions>
+          </Ellipse>
         </Grid>
       </ControlTemplate>
     </Setter>
@@ -270,8 +308,7 @@
   </Style>
 
   <Style Selector="ToggleSwitch:checked /template/ Ellipse#SwitchKnob">
-    <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="Margin" Value="0,0,3,0" />
+    <Setter Property="RenderTransform" Value="translateX(20px)" />
     <Setter Property="Fill" Value="{DynamicResource CouchPad.Accent}" />
   </Style>
 

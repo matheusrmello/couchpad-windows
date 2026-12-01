@@ -235,8 +235,15 @@ public partial class App : Application
 
             if (isSmoke)
             {
+                var smokeSize = ParseSmokeSize(desktop.Args);
                 window.Opened += async (_, _) =>
                 {
+                    if (smokeSize is { } size)
+                    {
+                        window.Width = size.Width;
+                        window.Height = size.Height;
+                    }
+
                     await Task.Delay(600);
 
                     var localization = LocalizationService.Instance;
@@ -260,9 +267,28 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>Smoke aceita --smoke-size 640x640 para conferir outro breakpoint.</summary>
+    private static (double Width, double Height)? ParseSmokeSize(string[]? args)
+    {
+        var index = args is null ? -1 : Array.IndexOf(args, "--smoke-size");
+        if (index < 0 || index + 1 >= args!.Length)
+        {
+            return null;
+        }
+
+        var parts = args[index + 1].Split('x', 'X');
+        return parts.Length == 2 &&
+            double.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var width) &&
+            double.TryParse(parts[1], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var height) &&
+            width > 0 && height > 0
+                ? (width, height)
+                : null;
+    }
+
     internal static DisplaySessionOwner? AcquireDisplayOwner(string journalPath) =>
         OperatingSystem.IsWindows() ? DisplaySessionOwner.Acquire(journalPath) : null;
-
     internal static bool HasProductionSelectors(AppSettings settings) =>
         IsComplete(settings.TvDevicePath, settings.TvEdidManufacturer, settings.TvEdidProduct) &&
         IsComplete(settings.InternalDevicePath, settings.InternalEdidManufacturer, settings.InternalEdidProduct) &&

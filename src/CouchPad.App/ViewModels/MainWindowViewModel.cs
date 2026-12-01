@@ -215,6 +215,28 @@ public partial class MainWindowViewModel : ObservableObject
         : _localization[StatusKey];
 
     public bool IsRecoveryUncertain => _coordinator.IsRecoveryUncertain;
+
+    /// <summary>Título do hero Aurora, ligado ao estado do coordenador.</summary>
+    public string HeroTitleText => _coordinator.State switch
+    {
+        AutomationState.Active => _localization["hero.title.active"],
+        AutomationState.Applying => _localization["hero.title.applying"],
+        AutomationState.WaitingForGamepad or AutomationState.Pending => _localization["hero.title.waiting"],
+        AutomationState.Error => _localization["hero.title.error"],
+        AutomationState.RescuePending => _localization["hero.title.recovery"],
+        _ => _localization["hero.title.idle"],
+    };
+
+    /// <summary>Subtítulo do hero; também é o HelpText acessível da faixa.</summary>
+    public string HeroSubtitleText => _coordinator.State switch
+    {
+        AutomationState.Active => _localization["hero.sub.active"],
+        AutomationState.Applying => _localization["hero.sub.applying"],
+        AutomationState.WaitingForGamepad or AutomationState.Pending => _localization["hero.sub.waiting"],
+        AutomationState.Error => _localization["hero.sub.error"],
+        AutomationState.RescuePending => _localization["hero.sub.recovery"],
+        _ => _localization["hero.sub.idle"],
+    };
     // O apply longo (~9 s) mantém o toggle desabilitado: desligar no meio
     // sobreporia UpdateSettingsAsync e poderia deixar um apply tardio.
     public bool CanToggleAutomation =>
@@ -993,6 +1015,8 @@ public partial class MainWindowViewModel : ObservableObject
                 _localization[IsGamepadConnected ? "notification.activate" : "notification.restore"], _localization["notification.remaining"]);
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(CurrentStatusTone));
+            OnPropertyChanged(nameof(HeroTitleText));
+            OnPropertyChanged(nameof(HeroSubtitleText));
             OnPropertyChanged(nameof(DisplaySummary));
             OnPropertyChanged(nameof(AudioSummary));
             OnPropertyChanged(nameof(IsRecoveryUncertain));
@@ -1024,6 +1048,8 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEnglish));
         OnPropertyChanged(nameof(LanguageIndex));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HeroTitleText));
+        OnPropertyChanged(nameof(HeroSubtitleText));
         OnPropertyChanged(nameof(DisplayRefreshText));
         OnPropertyChanged(nameof(CustomLauncherPathText));
         OnPropertyChanged(nameof(LauncherSummary));

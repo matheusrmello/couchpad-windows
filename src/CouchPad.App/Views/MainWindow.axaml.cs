@@ -1,7 +1,11 @@
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using CouchPad.App.ViewModels;
 
 namespace CouchPad.App.Views;
@@ -12,6 +16,7 @@ public partial class MainWindow : Window
     private const double MediumBreakpoint = 720;
 
     private int _columns = -1;
+    private bool _entered;
     private MainWindowViewModel? _viewModel;
 
     public MainWindow()
@@ -59,6 +64,7 @@ public partial class MainWindow : Window
     {
         base.OnOpened(e);
         ApplyLayout(Bounds.Width);
+        PlayEntrance();
     }
 
     /// <summary>
@@ -87,7 +93,6 @@ public partial class MainWindow : Window
         var automationCard = this.FindControl<Control>("AutomationCard");
         var displayCard = this.FindControl<Control>("DisplayCard");
         var gamepadCard = this.FindControl<Control>("GamepadCard");
-        var comboCard = this.FindControl<Control>("ComboCard");
         var countdownCard = this.FindControl<Control>("CountdownCard");
         var transitionCard = this.FindControl<Control>("TransitionCard");
         var launchersCard = this.FindControl<Control>("LaunchersCard");
@@ -124,13 +129,13 @@ public partial class MainWindow : Window
             3 => new[]
             {
                 (column0, new[] { automationCard, countdownCard, launchersCard }),
-                (column1, new[] { displayCard, gamepadCard, comboCard }),
+                (column1, new[] { displayCard, gamepadCard }),
                 (column2, new[] { tvCard, transitionCard, settingsCard }),
             },
             2 => new[]
             {
                 (column0, new[] { displayCard, automationCard, countdownCard, launchersCard }),
-                (column1, new[] { tvCard, gamepadCard, comboCard, transitionCard, settingsCard }),
+                (column1, new[] { tvCard, gamepadCard, transitionCard, settingsCard }),
             },
             _ => new[]
             {
@@ -140,7 +145,6 @@ public partial class MainWindow : Window
                     displayCard,
                     tvCard,
                     gamepadCard,
-                    comboCard,
                     countdownCard,
                     transitionCard,
                     launchersCard,
@@ -159,6 +163,61 @@ public partial class MainWindow : Window
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Entrada discreta dos cards na primeira carga: fade de 200 ms com stagger
+    /// de 24 ms por card (máximo ~370 ms). Só opacidade, para não conflitar com
+    /// a elevação de hover do tema.
+    /// </summary>
+    private void PlayEntrance()
+    {
+        if (_entered)
+        {
+            return;
+        }
+
+        _entered = true;
+        var cards = new List<Control>();
+
+        foreach (var name in new[] { "Column0", "Column1", "Column2" })
+        {
+            if (this.FindControl<StackPanel>(name) is { IsVisible: true } panel)
+            {
+                cards.AddRange(panel.Children.OfType<Control>());
+            }
+        }
+
+        for (var i = 0; i < cards.Count; i++)
+        {
+            _ = FadeInAsync(cards[i], i);
+        }
+    }
+
+    private static async Task FadeInAsync(Control card, int index)
+    {
+        var animation = new Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(200),
+            Delay = TimeSpan.FromMilliseconds(index * 24),
+            FillMode = Avalonia.Animation.FillMode.Both,
+            Easing = new CubicEaseOut(),
+            Children =
+            {
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters = { new Setter(OpacityProperty, 0d) },
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters = { new Setter(OpacityProperty, 1d) },
+                },
+            },
+        };
+
+        await animation.RunAsync(card);
     }
 
     private async void OnFolderPickerRequested(object? sender, EventArgs e)

@@ -164,7 +164,7 @@
           </StackPanel>
         </controls:Card>
 
-        <!-- Toggles e chips -->
+        <!-- Toggles -->
         <controls:Card Title="{loc:Tr gallery.toggles}"
                        Width="330"
                        Margin="0,0,10,10">
@@ -197,15 +197,6 @@
                               AutomationProperties.Name="{loc:Tr gallery.toggle.disabled}" />
               </Grid>
             </StackPanel>
-
-            <TextBlock Classes="caption" Text="{loc:Tr gallery.chips}" />
-            <WrapPanel Orientation="Horizontal">
-              <controls:KeyChip Text="{loc:Tr combo.key.1}" Margin="0,0,6,6" />
-              <controls:KeyChip Text="{loc:Tr combo.key.lb}" Margin="0,0,6,6" />
-              <controls:KeyChip Text="{loc:Tr combo.key.rb}" Margin="0,0,6,6" />
-              <controls:KeyChip Text="{loc:Tr combo.key.a}" Margin="0,0,6,6" />
-              <controls:KeyChip Text="{loc:Tr gallery.chip.esc}" Margin="0,0,6,6" />
-            </WrapPanel>
           </StackPanel>
         </controls:Card>
 
