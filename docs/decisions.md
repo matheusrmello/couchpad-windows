@@ -566,6 +566,13 @@
   `Themes/Components.axaml`/`Controls.axaml`, shell em
   `Views/MainWindow.axaml`, animação de entrada em `MainWindow.axaml.cs`;
   532 testes, build Debug/Release 0/0 e smoke 1020x780 e 640x640 em pt/en.
+  Medição de 01/12/2026: escala 125% conferida em 640 e 1020 lógicos (janelas
+  de 800x800 e 1275x975 físicas), header em uma linha e sem overflow; ordem de
+  Tab percorrida com teclado nos três breakpoints (idioma, toggle do hero,
+  cards na ordem das colunas e rodapé), Enter abre o select de idioma e Space
+  alterna o toggle; contrastes medidos: subtítulo 6,91:1, hint 6,66:1,
+  secundário no rodapé 7,49:1, pill neutro 6,17:1, pill ativo e botão primário
+  6,05:1, warning 8,11:1, danger 4,62:1 e borda do switch 4,41:1.
 
 ## Formato de nova decisão
 
