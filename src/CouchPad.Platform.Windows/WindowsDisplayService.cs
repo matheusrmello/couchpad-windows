@@ -67,6 +67,15 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     internal int VerifyPollIntervalMs { get; set; } = DefaultVerifyPollIntervalMs;
 
     /// <summary>
+    /// Test seams for the GDI read-back only. The mode reader replaces
+    /// <c>EnumDisplaySettings</c> and the resolver replaces the native attached
+    /// device lookup; production leaves both null and uses the native calls.
+    /// </summary>
+    internal Func<string, DisplayModeOption?>? GdiModeReader { get; set; }
+
+    internal Func<string?>? GdiDeviceResolver { get; set; }
+
+    /// <summary>
     /// Diagnostics record the real CCD/GDI calls. The internal test seams replace
     /// those calls, so they run with diagnostics off and tests stay side-effect
     /// free (no writes into %LOCALAPPDATA%).
@@ -405,7 +414,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     markAttempted();
                     ApplyTopology(mode, proposal, useSuppliedTopology);
                     EnsureMutationAllowed();
-                    if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised);
+                    if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised, cancellationToken);
                     if (scalePercent is { } scale && dpiKey is not null)
                     {
                         // A escala é propriedade do source e o Windows a aplica na
@@ -435,7 +444,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                             ? null
                             : () =>
                             {
-                                Thread.Sleep(250);
+                                WaitForPoll(cancellationToken, 250);
                                 return readEffective();
                             };
 
@@ -486,7 +495,9 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 () =>
                 {
                     after = WaitForTopology(mode, cancellationToken);
-                    if (requestedMode is not null && _changeModeOverride is null) VerifyDisplayMode(gdiDeviceName!, requestedMode);
+                    if (requestedMode is not null &&
+                        (_changeModeOverride is null || (GdiModeReader is not null && GdiDeviceResolver is not null)))
+                        VerifyDisplayMode(gdiDeviceName!, requestedMode, cancellationToken);
                     // Só o caminho de registro pode ser conferido pelo índice
                     // gravado; no device-info sem leitura confiável a escala fica
                     // explicitamente não verificada (scale-unverified), sem falso
@@ -589,7 +600,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             DisplayTransaction.Execute(
                 () => SetConfiguration(paths, modes, RestoreValidateFlags),
                 () => { SetConfiguration(paths, modes, RestoreApplyFlags); EnsureMutationAllowed(); },
-                () => { VerifySnapshot(target); EnsureMutationAllowed(); },
+                () => { VerifySnapshot(target, cancellationToken); EnsureMutationAllowed(); },
                 () => RestoreSnapshot(before), cancellationToken);
         }
         finally { _writeGate.Release(); }
@@ -603,11 +614,27 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         VerifySnapshot(snapshot);
     }
 
-    private void VerifySnapshot(Snapshot expected)
+    /// <summary>
+    /// Polls the active topology until it matches the restored snapshot or the
+    /// same stabilization window used by the apply expires. The CCD driver can
+    /// still report the previous topology right after accepting the restore, so
+    /// a single read would abort a valid restore and the rollback would reapply
+    /// the pre-restore (TV-only) state. Every poll revalidates the journal gate;
+    /// an uncertain decision is never swallowed. The wait is cancellable so an
+    /// aborted activation does not keep the caller waiting for the full window.
+    /// </summary>
+    private void VerifySnapshot(Snapshot expected, CancellationToken cancellationToken = default)
     {
-        var actual = Capture(ActivePaths);
-        if (!DisplaySnapshotComparer.SemanticallyEqual(expected, actual))
-            throw new InvalidOperationException("Restored display configuration could not be verified.");
+        var deadline = Environment.TickCount64 + TopologyVerifyTimeoutMs;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureMutationAllowed();
+            if (DisplaySnapshotComparer.SemanticallyEqual(expected, Capture(ActivePaths))) return;
+            if (Environment.TickCount64 >= deadline)
+                throw new InvalidOperationException("Restored display configuration could not be verified.");
+            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
+        }
     }
 
     private static (byte[] Paths, byte[] Modes) DecodeSnapshot(Snapshot snapshot)
@@ -764,11 +791,21 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// reported as unsupported for the current link, while any other refusal is a
     /// plain rejection.
     /// </summary>
-    private string ApplyDisplayMode(DisplayModeOption mode, bool advertised)
+    private string ApplyDisplayMode(DisplayModeOption mode, bool advertised, CancellationToken cancellationToken)
     {
-        if (_changeModeOverride is not null) return ClassifyModeChange(_changeModeOverride(mode), string.Empty, mode, advertised);
+        if (_changeModeOverride is not null)
+        {
+            var changeResult = _changeModeOverride(mode);
+            // The read-back seam still runs through VerifyDisplayMode when a
+            // mode reader is configured; hand it the device name the real
+            // apply would have used.
+            var appliedName = changeResult == DispChangeSuccessful && GdiDeviceResolver is not null
+                ? GdiDeviceResolver() ?? string.Empty
+                : string.Empty;
+            return ClassifyModeChange(changeResult, appliedName, mode, advertised);
+        }
 
-        var deviceName = WaitForDisplayReady(TryResolveAttachedGdiDeviceName, mode);
+        var deviceName = WaitForDisplayReady(TryResolveAttachedGdiDeviceName, mode, cancellationToken);
         if (DiagnosticsEnabled)
             DisplayDiagnostics.Write("mode-begin",
                 ("device", deviceName),
@@ -787,7 +824,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         {
             // A just-attached TV can answer DISP_CHANGE_BADMODE while Windows is
             // still publishing its modes, so re-resolve the device and retry.
-            Thread.Sleep(BadModeRetryDelayMs);
+            WaitForPoll(cancellationToken, BadModeRetryDelayMs);
             deviceName = TryResolveAttachedGdiDeviceName() ?? throw DisplayApplyException.ForMode(
                 DisplayApplyErrorCode.DisplayNotReady, mode, "TV display is no longer attached to the desktop.", result);
             result = ChangeDisplaySettingsExW(deviceName, ref devMode, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
@@ -864,7 +901,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             if (after.Mode == mode) return after;
             if (Environment.TickCount64 >= deadline)
                 throw new DisplayApplyException(DisplayApplyErrorCode.TopologyVerificationFailed, "Display verification failed.");
-            Thread.Sleep(VerifyPollIntervalMs);
+            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
         }
     }
 
@@ -936,25 +973,47 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// still report the previous timing right after the change is accepted, so
     /// the read-back polls for a short window before failing closed.
     /// </summary>
-    private void VerifyDisplayMode(string deviceName, DisplayModeOption mode)
+    internal void VerifyDisplayMode(string deviceName, DisplayModeOption mode, CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + ModeVerifyTimeoutMs;
-        while (!DisplayModeMatches(deviceName, mode))
+        while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (DisplayModeMatches(deviceName, mode)) return;
             if (Environment.TickCount64 >= deadline)
                 throw DisplayApplyException.ForMode(
                     DisplayApplyErrorCode.ModeVerificationFailed, mode, "TV display mode verification failed.");
-            Thread.Sleep(VerifyPollIntervalMs);
+            // An HDMI re-enumeration can rename DISPLAYn after the mode change,
+            // so the name that answered at apply time may stop existing. Resolve
+            // the current name and retry it immediately: a renamed device is a
+            // stale-name read, not a rejected mode, and must not trigger a
+            // rollback. The deadline still fails closed when no name matches.
+            var currentName = (GdiDeviceResolver ?? TryResolveAttachedGdiDeviceName)();
+            if (!string.IsNullOrEmpty(currentName) &&
+                !string.Equals(currentName, deviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                deviceName = currentName;
+                continue;
+            }
+            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
         }
     }
 
-    private static bool DisplayModeMatches(string deviceName, DisplayModeOption mode)
+    private bool DisplayModeMatches(string deviceName, DisplayModeOption mode)
     {
-        var current = CreateDevMode();
-        return EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref current) &&
-            current.dmPelsWidth == (uint)mode.Width &&
-            current.dmPelsHeight == (uint)mode.Height &&
-            RefreshMatches(current.dmDisplayFrequency, mode.RefreshHz);
+        if (GdiModeReader is not null)
+        {
+            var current = GdiModeReader(deviceName);
+            return current is not null &&
+                current.Width == mode.Width &&
+                current.Height == mode.Height &&
+                RefreshMatches((uint)current.RefreshHz, mode.RefreshHz);
+        }
+        var devMode = CreateDevMode();
+        return EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref devMode) &&
+            devMode.dmPelsWidth == (uint)mode.Width &&
+            devMode.dmPelsHeight == (uint)mode.Height &&
+            RefreshMatches(devMode.dmDisplayFrequency, mode.RefreshHz);
     }
 
     /// <summary>
@@ -962,11 +1021,13 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// usable current mode. The device is re-resolved on every poll because a TV
     /// can attach or re-enumerate after the CCD apply.
     /// </summary>
-    private static string WaitForDisplayReady(Func<string?> resolveDevice, DisplayModeOption mode)
+    private static string WaitForDisplayReady(Func<string?> resolveDevice, DisplayModeOption mode,
+        CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + DisplayReadyTimeoutMs;
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var deviceName = resolveDevice();
             if (!string.IsNullOrEmpty(deviceName))
             {
@@ -978,8 +1039,15 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             if (Environment.TickCount64 >= deadline)
                 throw DisplayApplyException.ForMode(
                     DisplayApplyErrorCode.DisplayNotReady, mode, "TV display did not become ready.");
-            Thread.Sleep(50);
+            WaitForPoll(cancellationToken, 50);
         }
+    }
+
+    /// <summary>Waits between polls without ignoring cancellation; the caller still owns the display transaction.</summary>
+    private static void WaitForPoll(CancellationToken cancellationToken, int milliseconds)
+    {
+        if (cancellationToken.WaitHandle.WaitOne(milliseconds))
+            cancellationToken.ThrowIfCancellationRequested();
     }
 
     // EDID timings round 59.94 Hz to 60, so an exact match is too strict.
