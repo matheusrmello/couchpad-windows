@@ -165,7 +165,14 @@ public partial class MainWindowViewModel
     {
         var mode = SelectedTvMode?.Mode;
         TvRefreshOptions.Clear();
-        if (mode is not null)
+        if (mode is null)
+        {
+            // Resolução Automática: não há taxa para escolher, mas o campo mostra
+            // "Automático" (mesmo rótulo da resolução) em vez de uma caixa vazia.
+            TvRefreshOptions.Add(new TvRefreshOption(null, _localization["display.tv_auto"]));
+            SelectedTvRefresh = TvRefreshOptions[0];
+        }
+        else
         {
             foreach (var hz in _displayModes
                          .Where(option => option.Width == mode.Width && option.Height == mode.Height)
@@ -173,13 +180,14 @@ public partial class MainWindowViewModel
                          .Distinct()
                          .OrderByDescending(hz => hz))
             {
-                TvRefreshOptions.Add(new TvRefreshOption(hz));
+                TvRefreshOptions.Add(new TvRefreshOption(hz, $"{hz} Hz"));
             }
+
+            SelectedTvRefresh = preferredHz is { } preferred
+                ? TvRefreshOptions.FirstOrDefault(option => option.Hz == preferred) ?? TvRefreshOptions.FirstOrDefault()
+                : TvRefreshOptions.FirstOrDefault();
         }
 
-        SelectedTvRefresh = preferredHz is { } preferred
-            ? TvRefreshOptions.FirstOrDefault(option => option.Hz == preferred) ?? TvRefreshOptions.FirstOrDefault()
-            : TvRefreshOptions.FirstOrDefault();
         OnPropertyChanged(nameof(IsTvRefreshEnabled));
     }
 
@@ -277,8 +285,7 @@ public partial class MainWindowViewModel
     private void ResetDisplaySelections()
     {
         SelectedTvMode = TvModes.FirstOrDefault(option => option.Mode is null);
-        TvRefreshOptions.Clear();
-        SelectedTvRefresh = null;
+        RefreshTvRefreshOptions(null);
         RebuildTvScaleOptions(null);
         _autoModeChosenByUser = false;
     }

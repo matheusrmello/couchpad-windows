@@ -22,7 +22,7 @@ public sealed class LocalizationCatalogTests
         var pt = Load(Path.Combine(directory, "Strings.pt-BR.json"));
         var en = Load(Path.Combine(directory, "Strings.en.json"));
 
-        // 243 da 1.0.38 menos as 8 chaves da Combinacao e as 2 da galeria de
+        // 243 da 1.0.38 menos as 8 chaves do card removido e as 2 da galeria de
         // chips, mais as 12 do hero Aurora.
         Assert.Equal(245, pt.Count);
         Assert.Equal(245, en.Count);

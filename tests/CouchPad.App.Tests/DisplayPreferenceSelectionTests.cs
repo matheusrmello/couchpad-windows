@@ -141,6 +141,44 @@ public sealed class DisplayPreferenceSelectionTests
     }
 
     [Fact]
+    public void Automatic_resolution_shows_an_automatic_refresh_option()
+    {
+        var store = new FakeSettingsStore { Current = new AppSettings { Language = "pt-BR" } };
+        LocalizationService.Instance.Initialize(store);
+        var vm = CreateViewModel(store,
+        [
+            new DisplayModeOption(1920, 1080, 60),
+            new DisplayModeOption(1920, 1080, 120),
+        ]);
+
+        var automatic = Assert.Single(vm.TvRefreshOptions);
+        Assert.Null(automatic.Hz);
+        Assert.Equal("Automático", automatic.Label);
+        Assert.Equal(automatic, vm.SelectedTvRefresh);
+        Assert.False(vm.IsTvRefreshEnabled);
+        Assert.Equal(DisplayPreference.Auto, vm.CurrentDisplayPreference);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is { Width: 1920 });
+        Assert.Equal(new int?[] { 120, 60 }, vm.TvRefreshOptions.Select(option => option.Hz).ToArray());
+        Assert.True(vm.IsTvRefreshEnabled);
+
+        vm.SelectedTvMode = Assert.Single(vm.TvModes, option => option.Mode is null);
+        Assert.Equal("Automático", Assert.Single(vm.TvRefreshOptions).Label);
+        Assert.False(vm.IsTvRefreshEnabled);
+    }
+
+    [Fact]
+    public void Automatic_refresh_option_is_localized()
+    {
+        var store = new FakeSettingsStore { Current = new AppSettings { Language = "en" } };
+        LocalizationService.Instance.Initialize(store);
+        var vm = CreateViewModel(store, []);
+
+        Assert.Equal("Automatic", Assert.Single(vm.TvRefreshOptions).Label);
+        Assert.Equal("Automatic", vm.SelectedTvRefresh?.Label);
+    }
+
+    [Fact]
     public void Resolution_dropdown_keeps_only_full_hd_4k_and_auto()
     {
         var store = new FakeSettingsStore();

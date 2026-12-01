@@ -557,11 +557,15 @@
   catálogos; o hero usa 12 chaves novas e os dois catálogos ficam com 245
   chaves. O mockup HTML serve só de referência visual: blur e as animações de
   deriva do mockup não foram portados (brilho radial estático e entrada por
-  opacidade de 200 ms com stagger de 24 ms).
+  opacidade de 200 ms com stagger de 24 ms). No card TV, com resolução
+  Automática a taxa de atualização mostra o item "Automático" (mesmo rótulo do
+  seletor de resolução) em vez de uma caixa vazia; com um modo concreto a lista
+  continua só com as taxas reais. O header quebra as ações em uma segunda linha
+  quando o aviso de atualização não cabe, sem overflow em 640.
 - Evidência: tokens em `Themes/Tokens.axaml`, componentes em
   `Themes/Components.axaml`/`Controls.axaml`, shell em
   `Views/MainWindow.axaml`, animação de entrada em `MainWindow.axaml.cs`;
-  529 testes, build Debug/Release 0/0 e smoke 1020x780 e 640x640 em pt/en.
+  532 testes, build Debug/Release 0/0 e smoke 1020x780 e 640x640 em pt/en.
 
 ## Formato de nova decisão
 

@@ -35,7 +35,7 @@
 
     <!-- Cabeçalho -->
     <StackPanel Grid.Row="0" Spacing="12" Margin="0,0,0,14">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
           <Border Width="42" Height="42"
                   CornerRadius="{DynamicResource CouchPad.Radius.Card}"
@@ -56,18 +56,25 @@
           </StackPanel>
         </StackPanel>
 
-        <StackPanel Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    VerticalAlignment="Center">
+        <WrapPanel Grid.Column="1"
+                   Orientation="Horizontal"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center">
           <ComboBox SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
                     Width="150"
+                    Margin="0,0,8,4"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="{loc:Tr language.label}">
             <ComboBoxItem Content="{loc:Tr language.ptbr}" />
             <ComboBoxItem Content="{loc:Tr language.en}" />
           </ComboBox>
+          <controls:StatusPill Text="{Binding StatusText}"
+                               Tone="{Binding CurrentStatusTone}"
+                               Margin="0,0,8,4"
+                               AutomationProperties.Name="{Binding StatusText}" />
           <Button Classes="updateNotice"
+                  MaxWidth="260"
+                  Margin="0,0,0,4"
                   IsVisible="{Binding HasUpdateNotice}"
                   Command="{Binding OpenUpdateCommand}"
                   AutomationProperties.Name="{Binding UpdateNoticeText}"
@@ -75,14 +82,13 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Ellipse Width="8" Height="8" VerticalAlignment="Center"
                        Fill="{DynamicResource CouchPad.Info}" />
-              <TextBlock Text="{Binding UpdateNoticeText}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding UpdateNoticeText}"
+                         TextTrimming="CharacterEllipsis"
+                         MaxWidth="210"
+                         VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <controls:StatusPill Text="{Binding StatusText}"
-                               Tone="{Binding CurrentStatusTone}"
-                               AutomationProperties.Name="{Binding StatusText}"
-                               AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
+        </WrapPanel>
       </Grid>
 
       <Grid ColumnDefinitions="96,*" Height="1">
@@ -110,8 +116,7 @@
           <StackPanel Spacing="4" VerticalAlignment="Center">
             <TextBlock Classes="eyebrow" Text="{loc:Tr section.automation}" />
             <TextBlock Classes="heroTitle"
-                       Text="{Binding HeroTitleText}"
-                       AutomationProperties.LiveSetting="Polite" />
+                       Text="{Binding HeroTitleText}" />
             <TextBlock Classes="heroSub" Text="{Binding HeroSubtitleText}" />
           </StackPanel>
 

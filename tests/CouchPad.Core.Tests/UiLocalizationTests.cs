@@ -147,6 +147,20 @@ public sealed class UiLocalizationTests
     }
 
     [Fact]
+    public void Hero_title_is_not_a_second_live_region()
+    {
+        var xaml = File.ReadAllText(Path.Combine(ViewsDirectory(), "MainWindow.axaml"));
+        var start = xaml.IndexOf("Classes=\"heroTitle\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, "Texto do hero ausente.");
+        var end = xaml.IndexOf("/>", start, StringComparison.Ordinal);
+        var block = xaml[start..end];
+
+        Assert.DoesNotContain("LiveSetting", block);
+        Assert.Contains("x:Name=\"HeroCard\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("controls:StatusPill", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Main_window_is_composed_from_shared_controls()
     {
         var xaml = File.ReadAllText(Path.Combine(ViewsDirectory(), "MainWindow.axaml"));
