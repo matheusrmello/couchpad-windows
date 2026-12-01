@@ -215,7 +215,18 @@ public partial class MainWindowViewModel : ObservableObject
         : _localization[StatusKey];
 
     public bool IsRecoveryUncertain => _coordinator.IsRecoveryUncertain;
-    public bool CanToggleAutomation => !IsRecoveryUncertain && !IsApplyingHardware && (!IsProductionMode || HardwareReady);
+    // O apply longo (~9 s) mantém o toggle desabilitado: desligar no meio
+    // sobreporia UpdateSettingsAsync e poderia deixar um apply tardio.
+    public bool CanToggleAutomation =>
+        CanEnableAutomation && _coordinator.State != AutomationState.Applying;
+
+    /// <summary>
+    /// Guardas de recuperação/hardware para ligar a automação. Não inclui o
+    /// estado Applying: BuildAutomationSettings precisa continuar enviando
+    /// Enabled = true enquanto o próprio apply está em andamento.
+    /// </summary>
+    public bool CanEnableAutomation =>
+        !IsRecoveryUncertain && !IsApplyingHardware && (!IsProductionMode || HardwareReady);
     public bool ShowHardwareSetup => IsProductionMode && !IsRecoveryUncertain && !HardwareReady;
     public string HardwareSetupText => _localization[SelectedTvTarget is null ? "automation.setup_tv" :
         SelectedInternalTarget is null ? "automation.setup_monitor" :
@@ -841,7 +852,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private AutomationSettings BuildAutomationSettings() => new()
     {
-        Enabled = AutomationEnabled && CanToggleAutomation,
+        Enabled = AutomationEnabled && CanEnableAutomation,
         ActivationDelay = DelayOptions.FromIndex(ActivationDelayIndex),
         DeactivationDelay = DelayOptions.FromIndex(DeactivationDelayIndex),
         DisplayMode = DisplayModeIndex switch
