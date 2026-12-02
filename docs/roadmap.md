@@ -7,9 +7,10 @@
   102 App) e a notificação nativa de contagem regressiva habilitada por padrão,
   incluída no payload em `notifications\`. A release 1.0.40 publicada permanece
   com 543 testes (444 Core + 99 App).
-- Observação de tamanho: o helper de notificações soma +57,7 MB ao instalador
-  (runtime .NET e Windows App SDK self-contained); o candidato 1.0.41 é build
-  local de validação.
+- Observação de tamanho: o helper de notificações soma +41 MB ao instalador
+  (40.993.075 bytes; runtime .NET e Windows App SDK self-contained). O payload
+  sem PDBs removeu 6 símbolos e 105.145.496 bytes descompactados; o candidato
+  1.0.41 é build local de validação.
 - Publicação: 1.0.39 publicada como pré-release em 01/12/2026; 1.0.40 publicada
   como estável em 02/12/2026; 1.0.41 ainda não publicada.
 - Campo: a 1.0.38 foi validada em campo só em parte; hardware/TV das versões

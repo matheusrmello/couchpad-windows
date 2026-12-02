@@ -11,9 +11,9 @@
   com o teste async novo. Após o merge da UI de notificações, o HEAD `df7fbdb`
   tem **547** (445 Core + 102 App), build 0/0 e smoke, com o helper no payload e
   a notificação habilitada por padrão. O candidato **1.0.41** (`5baf423`) mantém
-  os 547 testes e o helper no payload; instalador local gerado em `3a30f50`
-  (`1.0.41+3a30f50`, 142.086.785 bytes, SHA-256 `D5BEC466…0CA64`), não
-  publicado. O instalador 1.0.40
+  os 547 testes e o helper no payload; instalador local gerado em `bba997f`
+  (`1.0.41+bba997f`, 125.359.860 bytes, SHA-256 `5AC630D9…E8A32`), não
+  publicado e sem PDBs. O instalador 1.0.40
   foi gerado de worktree limpo (`1.0.40+e8fa264`, 84.366.785 bytes, SHA-256
   `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`).
   Falta instalar/validar em conta padrão e hardware/TV. A 1.0.39 foi publicada
@@ -86,7 +86,7 @@
   se o EXE ou o ícone faltarem.
 - **Teste direto:** toast testado ao vivo do payload (banner sem duplicação,
   progresso, remoção e retrigger), capturas em
-  `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-notif-visual\`.
+  `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-1041-visual\`.
 - **Pendente:** teste visual no app instalado (contagem, atualização e
   cancelamento); hardware/TV segue pendente.
 
@@ -370,17 +370,17 @@
 ## Próxima ação
 
 Instalar e validar o pacote **1.0.41 candidato** em conta padrão, sem elevação,
-com o usuário presente. O instalador foi gerado a partir de `5baf423`; falta o
+com o usuário presente. O instalador foi gerado a partir de `bba997f`; falta o
 aceite de instalação, reinstalação, desinstalação e hardware/TV. Use o checklist
 da 1.0.38 como base e confira a distribuição nova dos cards, a Transição
 compacta, o subtítulo do hero e a notificação nativa no app instalado.
 
-- Instalador: `artifacts/installer-1.0.41/1c6dfcae.../output/CouchPad-Setup-1.0.41-win-x64.exe`,
-  142.086.785 bytes, SHA-256
-  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`,
-  product version `1.0.41+3a30f50`; App, rescue e helper `1.0.41.0`.
+- Instalador: `artifacts/installer-1.0.41/3a859a5a.../output/CouchPad-Setup-1.0.41-win-x64.exe`,
+  125.359.860 bytes, SHA-256
+  `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`,
+  product version `1.0.41+bba997f`; App, rescue e helper `1.0.41.0`; payload sem PDBs.
 - Gate do candidato: 547 testes (445 Core + 102 App), 0/0 e smoke
-  1020/780/640 pt/en; o main em `df7fbdb` tem 547 (445 Core + 102 App). O layout
+  1020/780/640 pt/en; o main em `5baf423` tem 547 (445 Core + 102 App). O layout
   tem testes puros e capturas, mas não validação em TV.
 - Riscos a observar no aceite: hardware/TV não validados desde a 1.0.39,
   renderização do layout fora dos breakpoints medidos, leitor de tela manual e

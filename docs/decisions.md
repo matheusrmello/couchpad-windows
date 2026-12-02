@@ -614,19 +614,21 @@ deixa de ser experimental. O histórico abaixo permanece.
   continua na `docs/validation-queue.md`.
 - Motivo: o helper já funcionava e o usuário confirmou o toast nesta máquina, mas,
   fora do payload, a notificação não existia na instalação normal.
-- Impacto: o instalador cresce 57.720.000 bytes (84.366.785 → 142.086.785,
-  +68,4%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
-  (aprox. 203 MiB em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
-  recursos MUI). O helper é isolado: falha, atraso, bloqueio ou descarte da
-  notificação não impede nem altera a automação. Sem servidor ou telemetria do
+- Impacto: o instalador cresce 40.993.075 bytes (84.366.785 → 125.359.860,
+  +48,6%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
+  (aprox. 203 MiB em 494 arquivos, incluindo `onnxruntime`, `DirectML` e os
+  recursos MUI). O payload remove todos os PDBs (6 arquivos e 105.145.496 bytes
+  descompactados a menos). O helper é isolado: falha, atraso, bloqueio ou descarte
+  da notificação não impede nem altera a automação. Sem servidor ou telemetria do
   CouchPad.
-- Evidência: instalador `1.0.41` construído do HEAD `3a30f50` com Inno Setup 6.7.4
-  (142.086.785 bytes, SHA-256
-  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`), candidato
-  local, não publicado; App, rescue e helper em `1.0.41+3a30f50`; helper do
-  payload com aprox. 203 MiB em 495 arquivos; toast testado ao vivo do payload
-  (`SHOWN`, `PRESENT=True`, `REMOVED`), banner sem duplicação, progresso, remoção
-  e retrigger; capturas em `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-notif-visual\`.
+- Evidência: instalador `1.0.41` construído do HEAD `bba997f` com Inno Setup 6.7.4
+  (125.359.860 bytes, SHA-256
+  `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`), candidato
+  local, não publicado; App, rescue e helper em `1.0.41+bba997f`; payload sem
+  PDBs e helper com aprox. 203 MiB em 494 arquivos; toast testado ao vivo do
+  payload (`SHOWN`, `PRESENT=True`, `REMOVED`), banner sem duplicação, progresso,
+  remoção e retrigger; capturas em
+  `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-1041-visual\`.
 
 ## Formato de nova decisão
 

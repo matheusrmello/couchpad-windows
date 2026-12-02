@@ -26,6 +26,10 @@ falha do toast não bloqueia a automação. A contagem na janela continua ativa.
   explicitamente em `notifications\` (Release/`win-x64` self-contained, mesma
   versão do produto) e falha se o EXE ou o ícone faltarem. O App resolve o
   helper em `notifications\` relativo ao seu diretório base.
+- **Payload limpo:** o `packaging/Build-Installer.ps1` remove todos os `*.pdb`
+  do payload, inclusive `notifications\`, e falha se algum sobrar. Eram 6 PDBs
+  (105.145.496 bytes descompactados); o instalador caiu de 142.086.785 para
+  125.359.860 bytes.
 - **Correções no fluxo do toast:** título sem duplicação, progresso atualizado e
   retrigger serializado; o teste visual do assistente cobre banner, progresso,
   remoção e retrigger.
@@ -34,10 +38,11 @@ falha do toast não bloqueia a automação. A contagem na janela continua ativa.
 
 ## Riscos conhecidos
 
-- **Tamanho do instalador:** o helper self-contained soma 57.720.000 bytes
-  (+57,7 MB; 84.366.785 → 142.086.785), por causa do
-  runtime .NET e do Windows App SDK self-contained, incluindo `onnxruntime`,
-  `DirectML` e recursos MUI (aprox. 203 MiB em 495 arquivos).
+- **Tamanho do instalador:** o helper self-contained soma 40.993.075 bytes
+  (+48,6%; 84.366.785 → 125.359.860), por causa do runtime .NET e do Windows App
+  SDK self-contained, incluindo `onnxruntime`, `DirectML` e recursos MUI (aprox.
+  203 MiB em 494 arquivos). O payload sem PDBs já desconta 105.145.496 bytes
+  descompactados em relação ao build anterior.
 - **Banner depende do Windows:** Focus Assist (Assistente de Foco), notificações
   desativadas para o app ou políticas locais podem ocultar o toast sem afetar a
   automação. O teste no app instalado continua pendente.
@@ -57,15 +62,15 @@ tarefa de recuperação por usuário. A desinstalação remove binários, atalho
 tarefas próprias; configurações e diagnósticos são preservados por projeto.
 
 - Arquivo: `CouchPad-Setup-1.0.41-win-x64.exe`
-- Tamanho: **142.086.785 bytes**
-- SHA-256: `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`
-- Product version: `1.0.41+3a30f50` (App, rescue e helper `1.0.41.0`)
+- Tamanho: **125.359.860 bytes**
+- SHA-256: `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`
+- Product version: `1.0.41+bba997f` (App, rescue e helper `1.0.41.0`)
 
-Instalador gerado de worktree limpo no commit `3a30f50`.
+Instalador gerado de worktree limpo no commit `bba997f`, sem PDBs no payload.
 
 ## Validação
 
-- Gate no commit `3a30f50`: 547 testes (445 Core + 102 App), build Debug/Release
+- Gate no commit `bba997f`: 547 testes (445 Core + 102 App), build Debug/Release
   0 avisos/0 erros e smoke 1020/780/640 pt/en.
 - Helper executado direto do payload por 10 s: banner exibido e presente na
   Central (`SHOWN`, `PRESENT=True`), removido ao final (`REMOVED`).

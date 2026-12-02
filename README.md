@@ -24,8 +24,8 @@ independente (clean-room) em Avalonia + .NET 10.
 - **Adiados:** HDR; a reconexão do watcher durante a contagem ainda carece de
   evidência independente.
 - **Notificação nativa:** a contagem regressiva do Windows está habilitada por
-  padrão, com o helper em `notifications\` no payload; ressalva de +57,7 MB no
-  instalador.
+  padrão, com o helper em `notifications\` no payload; ressalva de +41 MB no
+  instalador (payload sem PDBs).
 
 Versão `1.0.41`. Debug e Release passaram com 0 avisos, 0 erros e **547 testes**
 em cada configuração. [Notas da versão](docs/release-notes-1.0.41.md).

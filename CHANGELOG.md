@@ -12,18 +12,21 @@
   explicitamente pelo `packaging/Build-Installer.ps1` (Release/`win-x64`
   self-contained, mesma versão do produto). A checagem que recusava notificações
   no payload vira asserção do EXE e do ícone do helper.
+- O payload do instalador não leva símbolos: o script remove todos os `*.pdb`
+  (gerenciados e nativos, inclusive `notifications\`) e falha se algum sobrar;
+  6 PDBs e 105.145.496 bytes descompactados saíram do pacote.
 - Correções no fluxo do toast: título sem duplicação, progresso atualizado e
   retrigger serializado; a contagem na janela continua ativa.
 - Documentação sincronizada: D094, README, roadmap, fila de validação, ui-spec e
   checklist de a11y; a flag experimental sai das listas.
 - Gate desta preparação: 547 testes (445 Core + 102 App), build Debug/Release
   0 avisos/0 erros e smoke 1020/780/640 pt/en.
-- Instalador gerado de worktree limpo no commit `3a30f50`, com product version
-  `1.0.41+3a30f50`: 142.086.785 bytes, SHA-256
-  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`.
+- Instalador gerado de worktree limpo no commit `bba997f`, com product version
+  `1.0.41+bba997f`: 125.359.860 bytes, SHA-256
+  `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`.
   **Preparado, não publicado.**
 
-## 1.0.40 (2026-12-02, preparado; não publicado)
+## 1.0.40 (2026-12-02, publicado como estável em 02/12/2026)
 
 - Nova distribuição dos cards em 3 colunas: [Automação, Contagem, Launchers],
   [Display, Parâmetros] e [TV, Transição, Gamepad]. Em 2 colunas:
@@ -43,7 +46,7 @@
 - Instalador gerado de worktree limpo no commit `e8fa264`, com product version
   `1.0.40+e8fa264`: 84.366.785 bytes, SHA-256
   `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`.
-  **Preparado, não publicado.**
+  **Publicado como estável em 02/12/2026.**
 
 ## 1.0.39 (2026-12-01, publicado como pré-release em 01/12/2026)
 
