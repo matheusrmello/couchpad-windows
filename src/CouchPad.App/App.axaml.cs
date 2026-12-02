@@ -64,9 +64,9 @@ public partial class App : Application
             var viewModelDisplayService = displayService ?? new SimulatedDisplayService();
             _displaySessionOwner = isGallery || Program.OwnsDisplaySession ? null : AcquireDisplayOwner(journalPath);
             if (isProduction) _gamepadWatcher = new WindowsGamepadWatcher();
-            if (isProduction &&
-                desktop.Args?.Contains("--experimental-windows-notifications", StringComparer.Ordinal) == true)
-                _countdownNotifications = new WindowsCountdownNotifications(Path.Combine(AppContext.BaseDirectory, "notifications", "CouchPad.Notifications.Windows.exe"));
+            if (isProduction)
+                _countdownNotifications = new WindowsCountdownNotifications(
+                    Path.Combine(AppContext.BaseDirectory, "notifications", "CouchPad.Notifications.Windows.exe"));
             desktop.Exit += (_, _) => { _gamepadWatcher?.Dispose(); _countdownNotifications?.Dispose(); };
             Func<IReadOnlyList<DisplayTargetOption>>? discoverTargets =
                 !isProduction

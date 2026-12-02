@@ -18,6 +18,17 @@ public sealed class CountdownNotificationPresenterTests
     }
 
     [Fact]
+    public void Zero_duration_dismisses_without_showing()
+    {
+        var shown = 0;
+        var dismissed = 0;
+        var presenter = new CountdownNotificationPresenter((_, _, _) => shown++, () => dismissed++);
+        presenter.StateChanged(AutomationState.Pending, AutomationState.Pending, TimeSpan.Zero, "TV", "{0}");
+        Assert.Equal(0, shown);
+        Assert.Equal(1, dismissed);
+    }
+
+    [Fact]
     public void Stale_events_do_not_cancel_a_new_countdown()
     {
         var dismissed = 0;

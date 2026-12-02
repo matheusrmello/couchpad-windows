@@ -25,7 +25,7 @@ try
     if (diagnostic) Console.WriteLine($"SETTING={manager.Setting}");
     var builder = new AppNotificationBuilder().AddText(args[2]);
     if (staticTest) builder.AddText(string.Format(CultureInfo.CurrentCulture, args[3], (int)Math.Ceiling(durationSeconds)));
-    else builder.AddProgressBar(new AppNotificationProgressBar().BindValue().BindValueStringOverride().SetStatus(args[2]));
+    else builder.AddProgressBar(new AppNotificationProgressBar().BindValue().BindValueStringOverride());
     var notification = builder.BuildNotification();
     notification.Tag = tag;
     notification.Group = group;
