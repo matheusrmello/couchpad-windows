@@ -8,6 +8,7 @@ public sealed class WindowsCountdownNotifications : IDisposable
 {
     private readonly string _helperPath;
     private readonly object _sync = new();
+    private readonly SemaphoreSlim _gate = new(1, 1);
     private CancellationTokenSource? _current;
     private bool _disposed;
 
@@ -27,8 +28,14 @@ public sealed class WindowsCountdownNotifications : IDisposable
         var deadline = DateTimeOffset.UtcNow + duration;
         _ = Task.Run(async () =>
         {
+            var entered = false;
             try
             {
+                // Serializes helper processes so the previous instance can unregister the app
+                // before the next one registers it again. Without this, a late Unregister from
+                // the cancelled helper can hide the new notification.
+                await _gate.WaitAsync().ConfigureAwait(false);
+                entered = true;
                 if (source.IsCancellationRequested || !File.Exists(_helperPath)) return;
                 var info = new ProcessStartInfo(_helperPath) {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
@@ -41,11 +48,28 @@ public sealed class WindowsCountdownNotifications : IDisposable
                 using var process = Process.Start(info);
                 if (process is null) return;
                 using var registration = source.Token.Register(() => { try { process.StandardInput.Close(); } catch (Exception) { } });
-                await process.WaitForExitAsync().ConfigureAwait(false);
+                try
+                {
+                    await process.WaitForExitAsync(source.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // A helper that ignores the cancel signal must not block the next countdown.
+                    using var exitTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                    try
+                    {
+                        await process.WaitForExitAsync(exitTimeout.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        try { process.Kill(entireProcessTree: true); } catch (Exception) { }
+                    }
+                }
             }
             catch (Exception) { /* Notification failures must not affect automation. */ }
             finally
             {
+                if (entered) _gate.Release();
                 lock (_sync) { if (ReferenceEquals(_current, source)) _current = null; }
                 source.Dispose();
             }
