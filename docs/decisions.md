@@ -577,6 +577,27 @@
   secundário no rodapé 7,49:1, pill neutro 6,17:1, pill ativo e botão primário
   6,05:1, warning 8,11:1, danger 4,62:1 e borda do switch 4,41:1.
 
+## D093 - Distribuição equilibrada dos cards em 1.0.39
+
+- Data: 2026-12-02
+- Decisão: fixar a distribuição aprovada do masonry no plano puro
+  `Views/MainWindowLayout.cs`, com Parâmetros sob o Display e Gamepad sob a
+  Transição. 3 colunas: [Automação, Contagem, Launchers], [Display, Parâmetros],
+  [TV, Transição, Gamepad]. 2 colunas: [Automação, Display, Contagem, Gamepad],
+  [TV, Transição, Launchers, Parâmetros]. 1 coluna: Automação, Display, TV,
+  Transição, Gamepad, Contagem, Launchers, Parâmetros. O card Transição coloca
+  modo de tela e modo de áudio lado a lado quando a área útil do card tem
+  ≥ 360 px; abaixo disso os dois selects empilham. O subtítulo do hero passa a
+  alinhar à esquerda, sob o título.
+- Motivo: com a distribuição anterior o card Parâmetros sobrava sozinho no fim
+  da terceira coluna em 1920.
+- Impacto: a ordem de Tab segue a coluna (D083) e passa a ser a ordem acima;
+  os cards e os controles internos mantêm comportamento, textos e i18n.
+- Evidência: `MainWindowLayoutTests` cobre as três distribuições, a presença
+  única de cada card e o limite de 360 px; 99 testes App, build Debug/Release
+  0/0, smoke 1020/780/640 pt/en e capturas em 1920x976, 1020x780, 780x780 e
+  640x640 em `Shared/couchpad/layout-balance-captures`.
+
 ## Formato de nova decisão
 
 ```md

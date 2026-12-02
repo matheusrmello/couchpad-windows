@@ -393,156 +393,6 @@
             </StackPanel>
           </controls:Card>
 
-          <!-- Gamepad -->
-          <controls:Card x:Name="GamepadCard"
-                         Title="{loc:Tr section.gamepad}"
-                         TitleIcon="F0 M 8,5 H 16 C 19,5 21,7 22,11 L 23,16 C 24,20 20,22 17,19 L 15,17 H 9 L 7,19 C 4,22 0,20 1,16 L 2,11 C 3,7 5,5 8,5 Z M 7,8 H 9 V 10 H 11 V 12 H 9 V 14 H 7 V 12 H 5 V 10 H 7 Z M 15,11 A 1.5,1.5 0 1 0 18,11 A 1.5,1.5 0 1 0 15,11 Z M 18,14 A 1,1 0 1 0 20,14 A 1,1 0 1 0 18,14 Z">
-            <StackPanel Spacing="10">
-              <controls:StatusRow Label="{loc:Tr gamepad.primary}"
-                                  Value="{Binding GamepadSummary}"
-                                  Tone="{Binding GamepadTone}" />
-
-              <TextBlock Classes="hint"
-                         IsVisible="{Binding IsSimulationAvailable}"
-                         Text="{loc:Tr gamepad.simulated_help}" />
-
-              <controls:ActionButton Classes="small"
-                                     Variant="Secondary"
-                                     State="Idle"
-                                     HorizontalAlignment="Left"
-                                     IsVisible="{Binding IsSimulationAvailable}"
-                                     Content="{Binding GamepadActionText}"
-                                     Command="{Binding ToggleGamepadCommand}"
-                                     AutomationProperties.Name="{Binding GamepadActionText}" />
-            </StackPanel>
-          </controls:Card>
-
-        </StackPanel>
-
-        <!-- Coluna 2 -->
-        <StackPanel x:Name="Column2" Grid.Column="2" Spacing="10" VerticalAlignment="Top">
-
-          <!-- TV -->
-          <controls:Card x:Name="TvCard"
-                         Title="{loc:Tr section.tv}"
-                         TitleIcon="F0 M 3,4 H 21 Q 23,4 23,6 V 16 Q 23,18 21,18 H 3 Q 1,18 1,16 V 6 Q 1,4 3,4 Z M 3,6 V 16 H 21 V 6 Z M 6,20 H 18 V 22 H 6 Z">
-            <StackPanel Spacing="10">
-              <TextBlock Classes="hint" Text="{loc:Tr display.tv_mode_hint}" TextWrapping="Wrap" />
-
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                <StackPanel Spacing="4">
-                  <TextBlock Classes="caption" Text="{loc:Tr display.tv_resolution}" />
-                  <ComboBox ItemsSource="{Binding TvModes}"
-                            SelectedItem="{Binding SelectedTvMode, Mode=TwoWay}"
-                            AutomationProperties.Name="{loc:Tr display.tv_resolution}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:TvModeOption">
-                        <TextBlock Text="{Binding Label}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="4">
-                  <TextBlock Classes="caption" Text="{loc:Tr display.tv_refresh}" />
-                  <ComboBox ItemsSource="{Binding TvRefreshOptions}"
-                            SelectedItem="{Binding SelectedTvRefresh, Mode=TwoWay}"
-                            IsEnabled="{Binding IsTvRefreshEnabled}"
-                            AutomationProperties.Name="{loc:Tr display.tv_refresh}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:TvRefreshOption">
-                        <TextBlock Text="{Binding Label}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-              </Grid>
-
-              <StackPanel Spacing="4">
-                <TextBlock Classes="caption" Text="{loc:Tr display.tv_scale}" />
-                <ComboBox ItemsSource="{Binding TvScaleOptions}"
-                          SelectedItem="{Binding SelectedTvScale, Mode=TwoWay}"
-                          AutomationProperties.Name="{loc:Tr display.tv_scale}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TvScaleOption">
-                      <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBlock Classes="hint" Text="{loc:Tr display.tv_scale_hint}" TextWrapping="Wrap" />
-              </StackPanel>
-
-              <TextBlock Classes="hint"
-                         Text="{Binding TvModesStatus}"
-                         IsVisible="{Binding TvModesStatus, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
-                         Foreground="{DynamicResource CouchPad.Warning}"
-                         AutomationProperties.LiveSetting="Polite"
-                         TextWrapping="Wrap" />
-            </StackPanel>
-          </controls:Card>
-
-          <!-- Transição -->
-          <controls:Card x:Name="TransitionCard"
-                         Title="{loc:Tr section.transition}"
-                         TitleIcon="M 2,6 H 16 V 3 L 22,8 L 16,13 V 10 H 2 Z M 22,14 H 8 V 11 L 2,16 L 8,21 V 18 H 22 Z">
-            <StackPanel Spacing="10">
-              <StackPanel Spacing="4">
-                <TextBlock Classes="caption" Text="{loc:Tr transition.display_mode}" />
-                <ComboBox SelectedIndex="{Binding DisplayModeIndex, Mode=TwoWay}"
-                          AutomationProperties.Name="{loc:Tr transition.display_mode}">
-                  <ComboBoxItem Content="{loc:Tr display_mode.tv_only}" />
-                  <ComboBoxItem Content="{loc:Tr display_mode.extend}" />
-                </ComboBox>
-              </StackPanel>
-
-              <StackPanel Spacing="4">
-                <TextBlock Classes="caption" Text="{loc:Tr transition.audio_mode}" />
-                <ComboBox SelectedIndex="{Binding AudioModeIndex, Mode=TwoWay}"
-                          AutomationProperties.Name="{loc:Tr transition.audio_mode}">
-                  <ComboBoxItem Content="{loc:Tr audio_mode.move}" />
-                  <ComboBoxItem Content="{loc:Tr audio_mode.keep}" />
-                </ComboBox>
-                <TextBlock Classes="hint" Text="{loc:Tr audio.restore_help}" TextWrapping="Wrap" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Classes="caption" Text="{loc:Tr audio.tv_endpoint}" />
-                <ComboBox ItemsSource="{Binding AudioEndpoints}"
-                          SelectedItem="{Binding SelectedTvAudioEndpoint, Mode=TwoWay}"
-                          PlaceholderText="{loc:Tr audio.endpoint_none}"
-                          AutomationProperties.Name="{loc:Tr audio.tv_endpoint}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AudioEndpointOption">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="caption" Text="{loc:Tr audio.endpoint_current}"
-                                   IsVisible="{Binding IsCurrent}" />
-                        <TextBlock Classes="caption" Text="{loc:Tr audio.endpoint_unavailable}"
-                                   IsVisible="{Binding !IsAvailable}" />
-                        <TextBlock Text="{Binding DisplayName}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <WrapPanel>
-                  <Button Classes="link" Content="{loc:Tr audio.refresh}"
-                          Command="{Binding RefreshAudioEndpointsCommand}" />
-                  <Button Classes="secondary small" Content="{loc:Tr audio.test}"
-                          Command="{Binding TestAudioCommand}" IsVisible="{Binding IsProductionMode}" />
-                </WrapPanel>
-                <TextBlock Classes="hint" Text="{loc:Tr audio.test_inactive}"
-                           IsVisible="{Binding SelectedAudioCanAppearLater}" />
-                <TextBlock Classes="hint" Text="{Binding AudioSetupText}"
-                           IsVisible="{Binding AudioSetupText, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
-                           AutomationProperties.LiveSetting="Polite" />
-              </StackPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding !IsProductionMode}">
-                <TextBlock Text="{loc:Tr audio.allow_writes}" VerticalAlignment="Center" />
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AllowAudioWrites}"
-                              AutomationProperties.Name="{loc:Tr audio.allow_writes}" />
-              </Grid>
-              <TextBlock Classes="hint" Text="{loc:Tr audio.restart_help}" TextWrapping="Wrap"
-                         IsVisible="{Binding !IsProductionMode}" />
-            </StackPanel>
-          </controls:Card>
-
           <!-- Parâmetros -->
           <controls:Card x:Name="SettingsCard"
                          Title="{loc:Tr section.settings}"
@@ -659,6 +509,163 @@
                           AutomationProperties.Name="{loc:Tr update.include_previews}" />
               </Grid>
               <TextBlock Classes="hint" Text="{loc:Tr settings.help}" />
+            </StackPanel>
+          </controls:Card>
+
+        </StackPanel>
+
+        <!-- Coluna 2 -->
+        <StackPanel x:Name="Column2" Grid.Column="2" Spacing="10" VerticalAlignment="Top">
+
+          <!-- TV -->
+          <controls:Card x:Name="TvCard"
+                         Title="{loc:Tr section.tv}"
+                         TitleIcon="F0 M 3,4 H 21 Q 23,4 23,6 V 16 Q 23,18 21,18 H 3 Q 1,18 1,16 V 6 Q 1,4 3,4 Z M 3,6 V 16 H 21 V 6 Z M 6,20 H 18 V 22 H 6 Z">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="hint" Text="{loc:Tr display.tv_mode_hint}" TextWrapping="Wrap" />
+
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="caption" Text="{loc:Tr display.tv_resolution}" />
+                  <ComboBox ItemsSource="{Binding TvModes}"
+                            SelectedItem="{Binding SelectedTvMode, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Tr display.tv_resolution}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TvModeOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Classes="caption" Text="{loc:Tr display.tv_refresh}" />
+                  <ComboBox ItemsSource="{Binding TvRefreshOptions}"
+                            SelectedItem="{Binding SelectedTvRefresh, Mode=TwoWay}"
+                            IsEnabled="{Binding IsTvRefreshEnabled}"
+                            AutomationProperties.Name="{loc:Tr display.tv_refresh}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TvRefreshOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{loc:Tr display.tv_scale}" />
+                <ComboBox ItemsSource="{Binding TvScaleOptions}"
+                          SelectedItem="{Binding SelectedTvScale, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Tr display.tv_scale}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TvScaleOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="hint" Text="{loc:Tr display.tv_scale_hint}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <TextBlock Classes="hint"
+                         Text="{Binding TvModesStatus}"
+                         IsVisible="{Binding TvModesStatus, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                         Foreground="{DynamicResource CouchPad.Warning}"
+                         AutomationProperties.LiveSetting="Polite"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </controls:Card>
+
+          <!-- Transição -->
+          <controls:Card x:Name="TransitionCard"
+                         Title="{loc:Tr section.transition}"
+                         TitleIcon="M 2,6 H 16 V 3 L 22,8 L 16,13 V 10 H 2 Z M 22,14 H 8 V 11 L 2,16 L 8,21 V 18 H 22 Z">
+            <StackPanel Spacing="10">
+              <Grid x:Name="TransitionModeGrid"
+                    ColumnDefinitions="*"
+                    RowDefinitions="Auto,Auto"
+                    ColumnSpacing="12"
+                    RowSpacing="10">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="caption" Text="{loc:Tr transition.display_mode}" />
+                  <ComboBox SelectedIndex="{Binding DisplayModeIndex, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Tr transition.display_mode}">
+                    <ComboBoxItem Content="{loc:Tr display_mode.tv_only}" />
+                    <ComboBoxItem Content="{loc:Tr display_mode.extend}" />
+                  </ComboBox>
+                </StackPanel>
+
+                <StackPanel x:Name="TransitionAudioMode" Grid.Row="1" Spacing="4">
+                  <TextBlock Classes="caption" Text="{loc:Tr transition.audio_mode}" />
+                  <ComboBox SelectedIndex="{Binding AudioModeIndex, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Tr transition.audio_mode}">
+                    <ComboBoxItem Content="{loc:Tr audio_mode.move}" />
+                    <ComboBoxItem Content="{loc:Tr audio_mode.keep}" />
+                  </ComboBox>
+                </StackPanel>
+              </Grid>
+
+              <TextBlock Classes="hint" Text="{loc:Tr audio.restore_help}" TextWrapping="Wrap" />
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{loc:Tr audio.tv_endpoint}" />
+                <ComboBox ItemsSource="{Binding AudioEndpoints}"
+                          SelectedItem="{Binding SelectedTvAudioEndpoint, Mode=TwoWay}"
+                          PlaceholderText="{loc:Tr audio.endpoint_none}"
+                          AutomationProperties.Name="{loc:Tr audio.tv_endpoint}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AudioEndpointOption">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="caption" Text="{loc:Tr audio.endpoint_current}"
+                                   IsVisible="{Binding IsCurrent}" />
+                        <TextBlock Classes="caption" Text="{loc:Tr audio.endpoint_unavailable}"
+                                   IsVisible="{Binding !IsAvailable}" />
+                        <TextBlock Text="{Binding DisplayName}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <WrapPanel>
+                  <Button Classes="link" Content="{loc:Tr audio.refresh}"
+                          Command="{Binding RefreshAudioEndpointsCommand}" />
+                  <Button Classes="secondary small" Content="{loc:Tr audio.test}"
+                          Command="{Binding TestAudioCommand}" IsVisible="{Binding IsProductionMode}" />
+                </WrapPanel>
+                <TextBlock Classes="hint" Text="{loc:Tr audio.test_inactive}"
+                           IsVisible="{Binding SelectedAudioCanAppearLater}" />
+                <TextBlock Classes="hint" Text="{Binding AudioSetupText}"
+                           IsVisible="{Binding AudioSetupText, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                           AutomationProperties.LiveSetting="Polite" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding !IsProductionMode}">
+                <TextBlock Text="{loc:Tr audio.allow_writes}" VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AllowAudioWrites}"
+                              AutomationProperties.Name="{loc:Tr audio.allow_writes}" />
+              </Grid>
+              <TextBlock Classes="hint" Text="{loc:Tr audio.restart_help}" TextWrapping="Wrap"
+                         IsVisible="{Binding !IsProductionMode}" />
+            </StackPanel>
+          </controls:Card>
+
+          <!-- Gamepad -->
+          <controls:Card x:Name="GamepadCard"
+                         Title="{loc:Tr section.gamepad}"
+                         TitleIcon="F0 M 8,5 H 16 C 19,5 21,7 22,11 L 23,16 C 24,20 20,22 17,19 L 15,17 H 9 L 7,19 C 4,22 0,20 1,16 L 2,11 C 3,7 5,5 8,5 Z M 7,8 H 9 V 10 H 11 V 12 H 9 V 14 H 7 V 12 H 5 V 10 H 7 Z M 15,11 A 1.5,1.5 0 1 0 18,11 A 1.5,1.5 0 1 0 15,11 Z M 18,14 A 1,1 0 1 0 20,14 A 1,1 0 1 0 18,14 Z">
+            <StackPanel Spacing="10">
+              <controls:StatusRow Label="{loc:Tr gamepad.primary}"
+                                  Value="{Binding GamepadSummary}"
+                                  Tone="{Binding GamepadTone}" />
+
+              <TextBlock Classes="hint"
+                         IsVisible="{Binding IsSimulationAvailable}"
+                         Text="{loc:Tr gamepad.simulated_help}" />
+
+              <controls:ActionButton Classes="small"
+                                     Variant="Secondary"
+                                     State="Idle"
+                                     HorizontalAlignment="Left"
+                                     IsVisible="{Binding IsSimulationAvailable}"
+                                     Content="{Binding GamepadActionText}"
+                                     Command="{Binding ToggleGamepadCommand}"
+                                     AutomationProperties.Name="{Binding GamepadActionText}" />
             </StackPanel>
           </controls:Card>
         </StackPanel>

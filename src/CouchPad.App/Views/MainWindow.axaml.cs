@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private const double MediumBreakpoint = 720;
 
     private int _columns = -1;
+    private bool? _transitionSideBySide;
     private bool _entered;
     private MainWindowViewModel? _viewModel;
 
@@ -69,12 +70,18 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Masonry de 3 colunas em ≥1000 px, 2 em 720–999 px e 1 abaixo de 720 px.
-    /// Os cards são movidos entre as colunas em código para manter o XAML declarativo.
-    /// A ordem de adição define a ordem de Tab.
+    /// Os cards são movidos entre as colunas em código conforme
+    /// <see cref="MainWindowLayout"/>; a ordem de adição define a ordem de Tab.
     /// </summary>
     private void ApplyLayout(double width)
     {
         var columns = width >= WideBreakpoint ? 3 : width >= MediumBreakpoint ? 2 : 1;
+
+        // O compacto do card Transição depende da largura útil do card, não só
+        // do número de colunas (o card de 3 colunas é mais estreito que o de 1).
+        ApplyTransitionLayout(MainWindowLayout.TransitionSideBySide(
+            MainWindowLayout.CardWidth(width, columns)));
+
         if (columns == _columns)
         {
             return;
@@ -89,15 +96,6 @@ public partial class MainWindow : Window
         {
             return;
         }
-
-        var automationCard = this.FindControl<Control>("AutomationCard");
-        var displayCard = this.FindControl<Control>("DisplayCard");
-        var gamepadCard = this.FindControl<Control>("GamepadCard");
-        var countdownCard = this.FindControl<Control>("CountdownCard");
-        var transitionCard = this.FindControl<Control>("TransitionCard");
-        var launchersCard = this.FindControl<Control>("LaunchersCard");
-        var settingsCard = this.FindControl<Control>("SettingsCard");
-        var tvCard = this.FindControl<Control>("TvCard");
 
         _columns = columns;
 
@@ -124,45 +122,46 @@ public partial class MainWindow : Window
         Grid.SetColumn(column2, columns >= 3 ? 2 : 0);
         column2.IsVisible = columns >= 3;
 
-        (StackPanel Panel, Control?[] Cards)[] layout = columns switch
-        {
-            3 => new[]
-            {
-                (column0, new[] { automationCard, countdownCard, launchersCard }),
-                (column1, new[] { displayCard, gamepadCard }),
-                (column2, new[] { tvCard, transitionCard, settingsCard }),
-            },
-            2 => new[]
-            {
-                (column0, new[] { displayCard, automationCard, countdownCard, launchersCard }),
-                (column1, new[] { tvCard, gamepadCard, transitionCard, settingsCard }),
-            },
-            _ => new[]
-            {
-                (column0, new[]
-                {
-                    automationCard,
-                    displayCard,
-                    tvCard,
-                    gamepadCard,
-                    countdownCard,
-                    transitionCard,
-                    launchersCard,
-                    settingsCard,
-                }),
-            },
-        };
+        var panels = new[] { column0, column1, column2 };
+        var plan = MainWindowLayout.Columns(columns);
 
-        foreach (var (panel, cards) in layout)
+        for (var column = 0; column < plan.Count; column++)
         {
-            foreach (var card in cards)
+            foreach (var name in plan[column])
             {
-                if (card is not null)
+                if (this.FindControl<Control>(name) is { } card)
                 {
-                    panel.Children.Add(card);
+                    panels[column].Children.Add(card);
                 }
             }
         }
+    }
+
+    /// <summary>Modo de tela e modo de áudio lado a lado quando o card comporta.</summary>
+    private void ApplyTransitionLayout(bool sideBySide)
+    {
+        if (_transitionSideBySide == sideBySide)
+        {
+            return;
+        }
+
+        var grid = this.FindControl<Grid>("TransitionModeGrid");
+        var audio = this.FindControl<Control>("TransitionAudioMode");
+        if (grid is null || audio is null)
+        {
+            return;
+        }
+
+        _transitionSideBySide = sideBySide;
+        grid.ColumnDefinitions.Clear();
+        grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        if (sideBySide)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        }
+
+        Grid.SetColumn(audio, sideBySide ? 1 : 0);
+        Grid.SetRow(audio, sideBySide ? 0 : 1);
     }
 
     /// <summary>
