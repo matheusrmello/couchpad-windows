@@ -113,22 +113,37 @@ public static class PerMonitorDpi
     /// </summary>
     public static bool Apply(string key, int percent, out int? achieved, Func<int?>? readEffectivePercent = null)
     {
-        achieved = null;
+        var result = ApplyAsync(key, percent,
+            readEffectivePercent is null ? null : () => Task.FromResult(readEffectivePercent()),
+            CancellationToken.None).GetAwaiter().GetResult();
+        achieved = result.AchievedPercent;
+        return result.Success;
+    }
+
+    /// <summary>
+    /// Async registry fallback. The settle loop waits with <see cref="Task.Delay(TimeSpan, CancellationToken)"/>
+    /// so the caller's thread is not blocked while Windows publishes the scale.
+    /// </summary>
+    public static async Task<(bool Success, int? AchievedPercent)> ApplyAsync(
+        string key, int percent, Func<Task<int?>>? readEffectivePercent = null,
+        CancellationToken cancellationToken = default)
+    {
         if (string.IsNullOrWhiteSpace(key) || !OperatingSystem.IsWindows())
-            return false;
+            return (false, null);
 
         try
         {
-            return ApplyCore(percent,
+            return await ApplyCoreAsync(percent,
                 () => ReadDpiValue(key),
                 value => OperatingSystem.IsWindows() && WriteAndBroadcast(key, value),
                 readEffectivePercent,
                 TimeSpan.FromMilliseconds(800),
-                out achieved);
+                cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) { throw; }
         catch
         {
-            return false;
+            return (false, null);
         }
     }
 
@@ -147,28 +162,42 @@ public static class PerMonitorDpi
         TimeSpan settle,
         out int? achieved)
     {
-        achieved = null;
+        var result = ApplyCoreAsync(percent, readIndex, writeIndex,
+            readEffectivePercent is null ? null : () => Task.FromResult(readEffectivePercent()),
+            settle, CancellationToken.None).GetAwaiter().GetResult();
+        achieved = result.AchievedPercent;
+        return result.Success;
+    }
+
+    /// <summary>Async closed-loop core; polls with <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</summary>
+    internal static async Task<(bool Success, int? AchievedPercent)> ApplyCoreAsync(
+        int percent,
+        Func<int?> readIndex,
+        Func<int, bool> writeIndex,
+        Func<Task<int?>>? readEffectivePercent,
+        TimeSpan settle,
+        CancellationToken cancellationToken)
+    {
         var desired = ToDpiValue(percent);
         if (desired < 0)
-            return false;
+            return (false, null);
 
         if (readEffectivePercent is null)
         {
             // Sem medição não há calibração possível; mantém a gravação nominal.
-            return writeIndex(desired);
+            return (writeIndex(desired), null);
         }
 
         var originalIndex = readIndex();
-        var current = readEffectivePercent();
+        var current = await readEffectivePercent().ConfigureAwait(false);
         if (current is null)
         {
             // Sem leitura efetiva não há como calibrar; grava o índice nominal.
-            return writeIndex(desired);
+            return (writeIndex(desired), null);
         }
 
-        achieved = current;
         if (current == percent)
-            return true;
+            return (true, current);
 
         var observed = new List<(int Index, int Percent)>();
         if (IsKnownIndex(originalIndex))
@@ -215,11 +244,11 @@ public static class PerMonitorDpi
             var deadline = DateTime.UtcNow + settle;
             while (true)
             {
-                read = readEffectivePercent();
+                read = await readEffectivePercent().ConfigureAwait(false);
                 if (read is null || read.Value != last || settle <= TimeSpan.Zero ||
                     DateTime.UtcNow >= deadline)
                     break;
-                Thread.Sleep(100);
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
             }
             if (read is not { } measured)
                 break;
@@ -228,10 +257,7 @@ public static class PerMonitorDpi
             lastIndex = index;
             observed.Add((index, measured));
             if (measured == percent)
-            {
-                achieved = measured;
-                return true;
-            }
+                return (true, measured);
 
             // A escala é monotônica: quando o menor e o maior valores possíveis
             // já foram medidos e ficam do mesmo lado do alvo, não há para onde ir.
@@ -246,7 +272,7 @@ public static class PerMonitorDpi
         }
 
         if (observed.Count == 0 || writeFailed)
-            return false;
+            return (false, null);
 
         // Mantém o mais próximo; no empate, preserva o índice original.
         var closest = observed
@@ -255,10 +281,9 @@ public static class PerMonitorDpi
             .ThenBy(point => point.Index)
             .First();
         if (closest.Index != lastIndex && !writeIndex(closest.Index))
-            return false;
+            return (false, null);
 
-        achieved = closest.Percent;
-        return true;
+        return (true, closest.Percent);
     }
 
     private static bool IsCustomIndex(int? index) =>
@@ -364,6 +389,41 @@ public static class PerMonitorDpi
             () => GetScale(adapterLow, adapterHigh, sourceId),
             readEffectivePercent,
             out appliedPercent);
+    }
+
+    /// <summary>Async scale apply whose only wait is the caller's settle reader.</summary>
+    public static async Task<(bool Success, int? AppliedPercent)> SetScaleAsync(
+        uint adapterLow, int adapterHigh, uint sourceId, int percent,
+        Func<Task<int?>>? readEffectivePercent = null, CancellationToken cancellationToken = default)
+    {
+        if (GetScale(adapterLow, adapterHigh, sourceId) is not { } info)
+            return (false, null);
+
+        var target = ClampPercent(percent, info);
+        if (RelativeStepFor(target, info) is not { } step)
+            return (false, null);
+
+        // Só dispensa a escrita quando a leitura atual é válida e já está no
+        // alvo; com o atual desconhecido a escrita é sempre tentada.
+        if (!(info.CurRel == step && info.CurrentPercent == target))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!SetScaleRelative(adapterLow, adapterHigh, sourceId, step))
+                return (false, null);
+        }
+
+        if (GetScale(adapterLow, adapterHigh, sourceId) is { CurrentPercent: { } confirmed })
+            return (true, confirmed);
+
+        // O device-info pode continuar devolvendo lixo (visto após logon): usa
+        // a medição independente ou segue sem confirmação.
+        if (readEffectivePercent is not null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return (true, await readEffectivePercent().ConfigureAwait(false));
+        }
+
+        return (true, null);
     }
 
     /// <summary>

@@ -5,20 +5,22 @@ namespace CouchPad.Platform.Windows;
 /// <summary>Runs a display change with mandatory rollback after an attempted mutation.</summary>
 public static class DisplayTransaction
 {
-    public static void Execute(Action validate, Action apply, Action verify, Action rollback, CancellationToken cancellationToken)
+    public static async Task ExecuteAsync(
+        Func<Task> validate, Func<Task> apply, Func<Task> verify, Func<Task> rollback,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(validate);
         ArgumentNullException.ThrowIfNull(apply);
         ArgumentNullException.ThrowIfNull(verify);
         ArgumentNullException.ThrowIfNull(rollback);
         cancellationToken.ThrowIfCancellationRequested();
-        validate();
+        await validate().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            apply();
+            await apply().ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            verify();
+            await verify().ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
         }
         catch (RescueDecisionUncertainException)
@@ -28,7 +30,7 @@ public static class DisplayTransaction
         }
         catch (Exception original)
         {
-            try { rollback(); }
+            try { await rollback().ConfigureAwait(false); }
             catch (RescueDecisionUncertainException uncertain)
             {
                 throw new RescueDecisionUncertainException("Rollback ownership is uncertain.", new AggregateException(original, uncertain));
@@ -37,4 +39,13 @@ public static class DisplayTransaction
             throw;
         }
     }
+
+    /// <summary>Compatibility adapter for callers that still run synchronously.</summary>
+    public static void Execute(Action validate, Action apply, Action verify, Action rollback, CancellationToken cancellationToken) =>
+        ExecuteAsync(
+            () => { validate(); return Task.CompletedTask; },
+            () => { apply(); return Task.CompletedTask; },
+            () => { verify(); return Task.CompletedTask; },
+            () => { rollback(); return Task.CompletedTask; },
+            cancellationToken).GetAwaiter().GetResult();
 }

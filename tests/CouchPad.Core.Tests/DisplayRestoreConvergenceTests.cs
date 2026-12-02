@@ -216,7 +216,7 @@ public sealed class DisplayRestoreConvergenceTests
     }
 
     [Fact]
-    public void Verification_tracks_the_renamed_device_and_does_not_fail_the_mode()
+    public async Task Verification_tracks_the_renamed_device_and_does_not_fail_the_mode()
     {
         var service = Create(
             _ => throw new InvalidOperationException("Capture is not used by mode verification."),
@@ -230,13 +230,13 @@ public sealed class DisplayRestoreConvergenceTests
             return name == NewGdiName ? new DisplayModeOption(3840, 2160, 60) : null;
         };
 
-        service.VerifyDisplayMode(OldGdiName, new DisplayModeOption(3840, 2160, 60));
+        await service.VerifyDisplayModeAsync(OldGdiName, new DisplayModeOption(3840, 2160, 60));
 
         Assert.Contains(NewGdiName, names);
     }
 
     [Fact]
-    public void Verification_fails_closed_when_no_resolved_name_reports_the_mode()
+    public async Task Verification_fails_closed_when_no_resolved_name_reports_the_mode()
     {
         var service = Create(
             _ => throw new InvalidOperationException("Capture is not used by mode verification."),
@@ -244,8 +244,8 @@ public sealed class DisplayRestoreConvergenceTests
         service.GdiDeviceResolver = () => NewGdiName;
         service.GdiModeReader = _ => new DisplayModeOption(1920, 1080, 60);
 
-        var error = Assert.Throws<DisplayApplyException>(() =>
-            service.VerifyDisplayMode(OldGdiName, new DisplayModeOption(3840, 2160, 60)));
+        var error = await Assert.ThrowsAsync<DisplayApplyException>(() =>
+            service.VerifyDisplayModeAsync(OldGdiName, new DisplayModeOption(3840, 2160, 60)));
 
         Assert.Equal(DisplayApplyErrorCode.ModeVerificationFailed, error.Code);
         Assert.Equal(new DisplayModeOption(3840, 2160, 60), error.RequestedMode);
@@ -294,8 +294,47 @@ public sealed class DisplayRestoreConvergenceTests
         Assert.Equal(DisplayMode.TvOnly, service.GetCurrent().Mode);
     }
 
+    /// <summary>
+    /// The restore poll must yield the calling thread. The call returns while
+    /// the 5 s poll is still pending, a heartbeat runs on the caller, and only
+    /// then does cancellation end the restore.
+    /// </summary>
     [Fact]
-    public void Mode_verification_paces_a_flapping_gdi_name_until_the_deadline()
+    public async Task Restore_poll_does_not_block_the_calling_thread()
+    {
+        var journal = InternalOnly();
+        var all = All();
+        var actions = new List<uint>();
+        using var source = new CancellationTokenSource();
+        var service = Create(
+            flags => flags == WindowsDisplayService.AllPaths ? all : TvOnly(),
+            (paths, modes, action) =>
+            {
+                if (DisplayCallTestHelpers.IsTopology(action)) return WindowsDisplayService.ErrorNotSupported;
+                actions.Add(action);
+                return 0;
+            });
+        service.TopologyVerifyTimeoutMs = 10_000;
+        service.VerifyPollIntervalMs = 5_000;
+
+        var restore = service.RestoreAsync(
+            new DisplayState(DisplayMode.InternalOnly, PrimaryActive: true, TvActive: false)
+            {
+                Topology = JsonSerializer.Serialize(journal),
+            }, source.Token);
+
+        // The restore starts its 5 s poll without holding the caller.
+        Assert.False(restore.IsCompleted);
+        await Task.Delay(50);
+        Assert.False(restore.IsCompleted);
+
+        source.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => restore);
+        Assert.Equal(new uint[] { 0x60, 0xA0, 0x60, 0xA0 }, actions);
+    }
+
+    [Fact]
+    public async Task Mode_verification_paces_a_flapping_gdi_name_until_the_deadline()
     {
         var service = Create(
             _ => throw new InvalidOperationException("Capture is not used by mode verification."),
@@ -306,8 +345,8 @@ public sealed class DisplayRestoreConvergenceTests
         service.GdiDeviceResolver = () => ++resolves % 2 == 0 ? NewGdiName : OldGdiName;
         service.GdiModeReader = _ => new DisplayModeOption(1920, 1080, 60);
 
-        var error = Assert.Throws<DisplayApplyException>(() =>
-            service.VerifyDisplayMode(OldGdiName, new DisplayModeOption(3840, 2160, 60)));
+        var error = await Assert.ThrowsAsync<DisplayApplyException>(() =>
+            service.VerifyDisplayModeAsync(OldGdiName, new DisplayModeOption(3840, 2160, 60)));
 
         Assert.Equal(DisplayApplyErrorCode.ModeVerificationFailed, error.Code);
         Assert.True(resolves <= 20,
@@ -315,7 +354,7 @@ public sealed class DisplayRestoreConvergenceTests
     }
 
     [Fact]
-    public void Mode_verification_honors_cancellation_while_waiting()
+    public async Task Mode_verification_honors_cancellation_while_waiting()
     {
         var service = Create(
             _ => throw new InvalidOperationException("Capture is not used by mode verification."),
@@ -326,8 +365,8 @@ public sealed class DisplayRestoreConvergenceTests
         using var source = new CancellationTokenSource();
         source.Cancel();
 
-        Assert.ThrowsAny<OperationCanceledException>(() =>
-            service.VerifyDisplayMode(OldGdiName, new DisplayModeOption(3840, 2160, 60), source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.VerifyDisplayModeAsync(OldGdiName, new DisplayModeOption(3840, 2160, 60), source.Token));
     }
 
     /// <summary>

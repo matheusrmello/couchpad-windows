@@ -329,7 +329,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 ? await DisplayMutationLock.AcquireAsync(_transaction.MutationLockPath, cancellationToken).ConfigureAwait(false)
                 : null;
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureMutationAllowed();
+            await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
             var normalized = (preference ?? DisplayPreference.Auto).Normalize();
             var all = Capture(AllPaths);
             var tv = SelectTarget(all.Targets, _options.DevicePath, _options.EdidManufacturer, _options.EdidProduct, _options.ExactName);
@@ -407,14 +407,15 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             var scaleVia = "device-info";
             DisplayState? after = null;
             var useSuppliedTopology = false;
-            DisplayTransaction.Execute(
-                () => useSuppliedTopology = ValidateTopology(mode, proposal),
-                () =>
+            await DisplayTransaction.ExecuteAsync(
+                async () => useSuppliedTopology = await ValidateTopologyAsync(mode, proposal, cancellationToken),
+                async () =>
                 {
                     markAttempted();
-                    ApplyTopology(mode, proposal, useSuppliedTopology);
-                    EnsureMutationAllowed();
-                    if (requestedMode is not null) gdiDeviceName = ApplyDisplayMode(requestedMode, advertised, cancellationToken);
+                    await ApplyTopologyAsync(mode, proposal, useSuppliedTopology, cancellationToken);
+                    await EnsureMutationAllowedAsync(cancellationToken);
+                    if (requestedMode is not null)
+                        gdiDeviceName = await ApplyDisplayModeAsync(requestedMode, advertised, cancellationToken);
                     if (scalePercent is { } scale && dpiKey is not null)
                     {
                         // A escala é propriedade do source e o Windows a aplica na
@@ -440,11 +441,11 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                             };
                         // Confirmação pós-escrita: o device-info pode devolver lixo
                         // após logon, então a medição espera a escala assentar.
-                        Func<int?>? confirmEffective = readEffective is null
+                        Func<Task<int?>>? confirmEffective = readEffective is null
                             ? null
-                            : () =>
+                            : async () =>
                             {
-                                WaitForPoll(cancellationToken, 250);
+                                await Task.Delay(250, cancellationToken).ConfigureAwait(false);
                                 return readEffective();
                             };
 
@@ -455,17 +456,23 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                         {
                             previousScaleRel = PerMonitorDpi.GetScale(
                                 source.AdapterLow, source.AdapterHigh, source.SourceId)?.CurRel;
-                            scaleApplied = PerMonitorDpi.SetScale(
+                            var scaleResult = await PerMonitorDpi.SetScaleAsync(
                                 source.AdapterLow, source.AdapterHigh, source.SourceId, scale,
-                                out achievedScale, confirmEffective);
+                                confirmEffective, cancellationToken).ConfigureAwait(false);
+                            scaleApplied = scaleResult.Success;
+                            achievedScale = scaleResult.AppliedPercent;
                         }
                         if (!scaleApplied)
                         {
                             scaleVia = "registry";
                             // O índice legado só representa até 200%; acima disso o
                             // fallback fica no teto e o scale-clamped reporta.
-                            scaleApplied = PerMonitorDpi.Apply(dpiKey,
-                                Math.Min(scale, PerMonitorDpi.MaximumRegistryPercent), out achievedScale, readEffective);
+                            var registry = await PerMonitorDpi.ApplyAsync(dpiKey,
+                                Math.Min(scale, PerMonitorDpi.MaximumRegistryPercent),
+                                readEffective is null ? null : () => Task.FromResult(readEffective()),
+                                cancellationToken).ConfigureAwait(false);
+                            scaleApplied = registry.Success;
+                            achievedScale = registry.AchievedPercent;
                         }
                         if (DiagnosticsEnabled)
                         {
@@ -492,12 +499,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                             throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "Failed to apply the TV display scale.");
                     }
                 },
-                () =>
+                async () =>
                 {
-                    after = WaitForTopology(mode, cancellationToken);
+                    after = await WaitForTopologyAsync(mode, cancellationToken);
                     if (requestedMode is not null &&
                         (_changeModeOverride is null || (GdiModeReader is not null && GdiDeviceResolver is not null)))
-                        VerifyDisplayMode(gdiDeviceName!, requestedMode, cancellationToken);
+                        await VerifyDisplayModeAsync(gdiDeviceName!, requestedMode, cancellationToken);
                     // Só o caminho de registro pode ser conferido pelo índice
                     // gravado; no device-info sem leitura confiável a escala fica
                     // explicitamente não verificada (scale-unverified), sem falso
@@ -505,11 +512,11 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     if (scalePercent is { } expectedScale && dpiKey is not null && scaleVia == "registry" &&
                         achievedScale is null && PerMonitorDpi.ReadPercent(dpiKey) != expectedScale)
                         throw new DisplayApplyException(DisplayApplyErrorCode.ScaleFailed, "TV display scale verification failed.");
-                    EnsureMutationAllowed();
+                    await EnsureMutationAllowedAsync(cancellationToken);
                 },
-                () =>
+                async () =>
                 {
-                    RestoreSnapshot(before);
+                    await RestoreSnapshotAsync(before);
                     if (previousScaleRel is { } rel && tvSource is { } source)
                         PerMonitorDpi.SetScaleRelative(source.AdapterLow, source.AdapterHigh, source.SourceId, rel);
                     if (previousDpi is { } value && dpiKey is not null) PerMonitorDpi.WriteDpiValue(dpiKey, value);
@@ -589,7 +596,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                 ? await DisplayMutationLock.AcquireAsync(_transaction.MutationLockPath, cancellationToken).ConfigureAwait(false)
                 : null;
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureMutationAllowed();
+            await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
             var before = Capture(ActivePaths);
             // Adapter LUIDs and source ids can change across reboots or driver
             // resets. Rebind the journal snapshot to the current identities
@@ -597,11 +604,20 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             var target = DisplaySnapshotRehydrator.Rehydrate(expected, Capture(AllPaths));
             if (DisplaySnapshotComparer.SemanticallyEqual(target, before)) return;
             var (paths, modes) = DecodeSnapshot(target);
-            DisplayTransaction.Execute(
-                () => SetConfiguration(paths, modes, RestoreValidateFlags),
-                () => { SetConfiguration(paths, modes, RestoreApplyFlags); EnsureMutationAllowed(); },
-                () => { VerifySnapshot(target, cancellationToken); EnsureMutationAllowed(); },
-                () => RestoreSnapshot(before), cancellationToken);
+            await DisplayTransaction.ExecuteAsync(
+                async () => await SetConfigurationAsync(paths, modes, RestoreValidateFlags, cancellationToken).ConfigureAwait(false),
+                async () =>
+                {
+                    await SetConfigurationAsync(paths, modes, RestoreApplyFlags, cancellationToken).ConfigureAwait(false);
+                    await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
+                },
+                async () =>
+                {
+                    await VerifySnapshotAsync(target, cancellationToken).ConfigureAwait(false);
+                    await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
+                },
+                async () => await RestoreSnapshotAsync(before).ConfigureAwait(false),
+                cancellationToken).ConfigureAwait(false);
         }
         finally { _writeGate.Release(); }
     }
@@ -614,12 +630,12 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// machine on the failed topology. An uncertain rescue decision still
     /// propagates through the gate and stops the rollback.
     /// </summary>
-    private void RestoreSnapshot(Snapshot snapshot)
+    private async Task RestoreSnapshotAsync(Snapshot snapshot, CancellationToken cancellationToken = default)
     {
         var (paths, modes) = DecodeSnapshot(snapshot);
-        SetConfiguration(paths, modes, RestoreValidateFlags);
-        SetConfiguration(paths, modes, RestoreApplyFlags);
-        VerifySnapshot(snapshot);
+        await SetConfigurationAsync(paths, modes, RestoreValidateFlags, cancellationToken).ConfigureAwait(false);
+        await SetConfigurationAsync(paths, modes, RestoreApplyFlags, cancellationToken).ConfigureAwait(false);
+        await VerifySnapshotAsync(snapshot, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -631,17 +647,17 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// an uncertain decision is never swallowed. The wait is cancellable so an
     /// aborted activation does not keep the caller waiting for the full window.
     /// </summary>
-    private void VerifySnapshot(Snapshot expected, CancellationToken cancellationToken = default)
+    private async Task VerifySnapshotAsync(Snapshot expected, CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + TopologyVerifyTimeoutMs;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureMutationAllowed();
+            await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
             if (DisplaySnapshotComparer.SemanticallyEqual(expected, Capture(ActivePaths))) return;
             if (Environment.TickCount64 >= deadline)
                 throw new InvalidOperationException("Restored display configuration could not be verified.");
-            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
+            await Task.Delay(VerifyPollIntervalMs, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -661,18 +677,20 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// to it: validate and apply are selected from the flags themselves, so the
     /// seam and the local log always show what Windows really received.
     /// </summary>
-    private int SetConfiguration(byte[] paths, byte[] modes, uint flags)
+    private async Task<int> SetConfigurationAsync(byte[] paths, byte[] modes, uint flags,
+        CancellationToken cancellationToken)
     {
         var apply = (flags & SdcApply) != 0;
         if (apply && _transaction is not null)
         {
             var result = 0;
-            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
-                () => result = SetConfigurationCore(paths, modes, flags), deadline.Token).GetAwaiter().GetResult();
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            await _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
+                () => result = SetConfigurationCore(paths, modes, flags), deadline.Token).ConfigureAwait(false);
             return result;
         }
-        if (apply) EnsureMutationAllowed();
+        if (apply) await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
         return SetConfigurationCore(paths, modes, flags);
     }
 
@@ -713,14 +731,16 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// as the fallback. Returns true when the apply must use the supplied
     /// configuration.
     /// </summary>
-    private bool ValidateTopology(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal)
+    private async Task<bool> ValidateTopologyAsync(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal,
+        CancellationToken cancellationToken)
     {
         var flags = TopologyValidateFlags(mode);
         var result = SetTopologyCore(flags);
         LogTopologyApply("validate", mode, "flags", flags, result);
         if (result == 0) return false;
         if (!IsTopologyUnavailable(result)) Check(result, "SetDisplayConfig.ValidateTopology");
-        var supplied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedValidateFlags);
+        var supplied = await SetConfigurationAsync(proposal.Paths, proposal.Modes, SuppliedValidateFlags,
+            cancellationToken).ConfigureAwait(false);
         LogTopologyApply("validate", mode, "supplied", SuppliedValidateFlags, supplied);
         return true;
     }
@@ -731,33 +751,38 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// supplied configuration is used when validation already reported the flag
     /// unavailable, or when the flag itself becomes unavailable at apply time.
     /// </summary>
-    private void ApplyTopology(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal, bool useSupplied)
+    private async Task ApplyTopologyAsync(DisplayMode mode, DisplayTopologyPlanner.Proposal proposal,
+        bool useSupplied, CancellationToken cancellationToken)
     {
         if (useSupplied)
         {
-            var supplied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedApplyFlags);
+            var supplied = await SetConfigurationAsync(proposal.Paths, proposal.Modes, SuppliedApplyFlags,
+                cancellationToken).ConfigureAwait(false);
             LogTopologyApply("apply", mode, "supplied", SuppliedApplyFlags, supplied);
             return;
         }
         var flags = TopologyApplyFlags(mode);
-        var result = SetTopology(flags);
+        var result = await SetTopologyAsync(flags, cancellationToken).ConfigureAwait(false);
         LogTopologyApply("apply", mode, "flags", flags, result);
         if (result == 0) return;
         if (!IsTopologyUnavailable(result)) Check(result, "SetDisplayConfig.ApplyTopology");
-        var validate = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedValidateFlags);
+        var validate = await SetConfigurationAsync(proposal.Paths, proposal.Modes, SuppliedValidateFlags,
+            cancellationToken).ConfigureAwait(false);
         LogTopologyApply("apply", mode, "supplied", SuppliedValidateFlags, validate);
-        var applied = SetConfiguration(proposal.Paths, proposal.Modes, SuppliedApplyFlags);
+        var applied = await SetConfigurationAsync(proposal.Paths, proposal.Modes, SuppliedApplyFlags,
+            cancellationToken).ConfigureAwait(false);
         LogTopologyApply("apply", mode, "supplied", SuppliedApplyFlags, applied);
     }
 
     /// <summary>Topology applies share the supplied path's rescue gating.</summary>
-    private int SetTopology(uint flags)
+    private async Task<int> SetTopologyAsync(uint flags, CancellationToken cancellationToken)
     {
         if (_transaction is null) return SetTopologyCore(flags);
         var result = 0;
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
-            () => result = SetTopologyCore(flags), deadline.Token).GetAwaiter().GetResult();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        await _transaction.ExecuteIfStateAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
+            () => result = SetTopologyCore(flags), deadline.Token).ConfigureAwait(false);
         return result;
     }
 
@@ -799,7 +824,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// reported as unsupported for the current link, while any other refusal is a
     /// plain rejection.
     /// </summary>
-    private string ApplyDisplayMode(DisplayModeOption mode, bool advertised, CancellationToken cancellationToken)
+    private async Task<string> ApplyDisplayModeAsync(DisplayModeOption mode, bool advertised,
+        CancellationToken cancellationToken)
     {
         if (_changeModeOverride is not null)
         {
@@ -813,7 +839,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             return ClassifyModeChange(changeResult, appliedName, mode, advertised);
         }
 
-        var deviceName = WaitForDisplayReady(TryResolveAttachedGdiDeviceName, mode, cancellationToken);
+        var deviceName = await WaitForDisplayReadyAsync(TryResolveAttachedGdiDeviceName, mode, cancellationToken)
+            .ConfigureAwait(false);
         if (DiagnosticsEnabled)
             DisplayDiagnostics.Write("mode-begin",
                 ("device", deviceName),
@@ -832,7 +859,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         {
             // A just-attached TV can answer DISP_CHANGE_BADMODE while Windows is
             // still publishing its modes, so re-resolve the device and retry.
-            WaitForPoll(cancellationToken, BadModeRetryDelayMs);
+            await Task.Delay(BadModeRetryDelayMs, cancellationToken).ConfigureAwait(false);
             deviceName = TryResolveAttachedGdiDeviceName() ?? throw DisplayApplyException.ForMode(
                 DisplayApplyErrorCode.DisplayNotReady, mode, "TV display is no longer attached to the desktop.", result);
             result = ChangeDisplaySettingsExW(deviceName, ref devMode, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
@@ -893,7 +920,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// The window only widens stabilization: if the topology never converges
     /// the apply still fails closed and the caller rolls back.
     /// </summary>
-    private DisplayState WaitForTopology(DisplayMode mode, CancellationToken cancellationToken)
+    private async Task<DisplayState> WaitForTopologyAsync(DisplayMode mode, CancellationToken cancellationToken)
     {
         var deadline = Environment.TickCount64 + TopologyVerifyTimeoutMs;
         var poll = 0;
@@ -902,14 +929,14 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             // Keep revocation responsive while waiting: a revoked writer or a
             // journal that no longer permits mutation must abort immediately.
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureMutationAllowed();
+            await EnsureMutationAllowedAsync(cancellationToken).ConfigureAwait(false);
             var after = GetCurrent();
             LogTopologyPoll(poll, after);
             poll++;
             if (after.Mode == mode) return after;
             if (Environment.TickCount64 >= deadline)
                 throw new DisplayApplyException(DisplayApplyErrorCode.TopologyVerificationFailed, "Display verification failed.");
-            WaitForPoll(cancellationToken, VerifyPollIntervalMs);
+            await Task.Delay(VerifyPollIntervalMs, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -981,7 +1008,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// still report the previous timing right after the change is accepted, so
     /// the read-back polls for a short window before failing closed.
     /// </summary>
-    internal void VerifyDisplayMode(string deviceName, DisplayModeOption mode, CancellationToken cancellationToken = default)
+    internal async Task VerifyDisplayModeAsync(string deviceName, DisplayModeOption mode,
+        CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + ModeVerifyTimeoutMs;
         var pollInterval = Math.Max(1, VerifyPollIntervalMs);
@@ -1011,7 +1039,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
                     continue;
                 }
             }
-            WaitForPoll(cancellationToken, pollInterval);
+            await Task.Delay(pollInterval, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -1037,7 +1065,7 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
     /// usable current mode. The device is re-resolved on every poll because a TV
     /// can attach or re-enumerate after the CCD apply.
     /// </summary>
-    private static string WaitForDisplayReady(Func<string?> resolveDevice, DisplayModeOption mode,
+    private static async Task<string> WaitForDisplayReadyAsync(Func<string?> resolveDevice, DisplayModeOption mode,
         CancellationToken cancellationToken = default)
     {
         var deadline = Environment.TickCount64 + DisplayReadyTimeoutMs;
@@ -1055,15 +1083,8 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
             if (Environment.TickCount64 >= deadline)
                 throw DisplayApplyException.ForMode(
                     DisplayApplyErrorCode.DisplayNotReady, mode, "TV display did not become ready.");
-            WaitForPoll(cancellationToken, 50);
+            await Task.Delay(50, cancellationToken).ConfigureAwait(false);
         }
-    }
-
-    /// <summary>Waits between polls without ignoring cancellation; the caller still owns the display transaction.</summary>
-    private static void WaitForPoll(CancellationToken cancellationToken, int milliseconds)
-    {
-        if (cancellationToken.WaitHandle.WaitOne(milliseconds))
-            cancellationToken.ThrowIfCancellationRequested();
     }
 
     // EDID timings round 59.94 Hz to 60, so an exact match is too strict.
@@ -1159,17 +1180,19 @@ public sealed class WindowsDisplayService : IDisplayService, IDisplayWriteContro
         DeviceKey = string.Empty,
     };
 
-    private void EnsureMutationAllowed()
+    private async Task EnsureMutationAllowedAsync(CancellationToken cancellationToken)
     {
         if (_setOverride is not null && _transaction is null) return;
         if (_transaction is null) throw new RescueDecisionUncertainException("A guarded transaction is required.");
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            _transaction.RequireAsync(_recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
-                deadline.Token).GetAwaiter().GetResult();
+            await _transaction.RequireAsync(
+                _recoveryWriter ? RescueDecisionState.RecoveryRequested : RescueDecisionState.Armed,
+                deadline.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
             throw new RescueDecisionUncertainException("Rescue decision could not be verified in time.", ex);
         }
