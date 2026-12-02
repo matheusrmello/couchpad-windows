@@ -27,13 +27,13 @@ independente (clean-room) em Avalonia + .NET 10.
   padrão, com o helper em `notifications\` no payload; ressalva de +57,7 MB no
   instalador.
 
-Versão `1.0.0`. Debug e Release passaram com 0 avisos, 0 erros e **259 testes**
-em cada configuração. [Notas da versão](docs/release-notes-draft.md).
+Versão `1.0.41`. Debug e Release passaram com 0 avisos, 0 erros e **547 testes**
+em cada configuração. [Notas da versão](docs/release-notes-1.0.41.md).
 
 ## Instalação
 
-Baixe o instalador e o arquivo SHA-256 na [release v1.0.10](https://github.com/matheusrmello/couchpad-windows/releases/tag/v1.0.10).
-Execute `CouchPad-Setup-1.0.10-win-x64.exe` na conta que vai usar o App.
+Baixe o instalador e o arquivo SHA-256 na [página de releases](https://github.com/matheusrmello/couchpad-windows/releases).
+Execute o `CouchPad-Setup-<versão>-win-x64.exe` da release baixada na conta que vai usar o App.
 Ele inclui o runtime .NET, instala sem elevação e cria um atalho no menu Iniciar.
 Consulte o SHA-256 e o resultado do teste em [Validação do instalador](docs/install-validation.md).
 O instalador está sem assinatura Authenticode e pode receber um aviso do SmartScreen.
@@ -106,8 +106,9 @@ Para simular em desenvolvimento, execute `CouchPad.exe --simulate`.
 
 ## Roadmap
 
-Não há recurso novo aprovado para a próxima versão. O foco é consolidar a
-automação de display, áudio, gamepad e rescue, com o histórico de decisões em
+A notificação nativa de contagem regressiva é o recurso novo da 1.0.41; não há
+outro aprovado. O foco é consolidar a automação de display, áudio, gamepad e
+rescue, com o histórico de decisões em
 [docs/decisions.md](docs/decisions.md) e o estado em
 [docs/roadmap.md](docs/roadmap.md).
 

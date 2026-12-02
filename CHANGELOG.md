@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 1.0.41 (2026-12-02, preparado; não publicado)
+
+- Notificação nativa do Windows para a contagem regressiva, na ativação e na
+  restauração: banner com título, texto localizado e barra de progresso; o toast
+  é removido ao aplicar ou cancelar.
+- A notificação fica habilitada por padrão. O helper roda isolado em
+  `CouchPad.Notifications.Windows.exe`; falha, atraso, bloqueio ou descarte do
+  toast não impede nem altera a automação.
+- O helper entra no payload do instalador em `notifications\`, publicado
+  explicitamente pelo `packaging/Build-Installer.ps1` (Release/`win-x64`
+  self-contained, mesma versão do produto). A checagem que recusava notificações
+  no payload vira asserção do EXE e do ícone do helper.
+- Correções no fluxo do toast: título sem duplicação, progresso atualizado e
+  retrigger serializado; a contagem na janela continua ativa.
+- Documentação sincronizada: D094, README, roadmap, fila de validação, ui-spec e
+  checklist de a11y; a flag experimental sai das listas.
+- Gate desta preparação: 547 testes (445 Core + 102 App), build Debug/Release
+  0 avisos/0 erros e smoke 1020/780/640 pt/en.
+
 ## 1.0.40 (2026-12-02, preparado; não publicado)
 
 - Nova distribuição dos cards em 3 colunas: [Automação, Contagem, Launchers],

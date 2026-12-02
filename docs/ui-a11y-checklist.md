@@ -139,7 +139,7 @@ $dotnet = "C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe"
 ```
 
 - Build 0 avisos/0 erros.
-- 543 testes no gate do layout (`1b63b2b`: 99 App + 444 Core).
+- 547 testes no gate do layout (`5baf423`: 102 App + 445 Core).
 - Smoke OK.
 - Capturas oficiais em `docs/screenshots/` nos 3 breakpoints × 2 idiomas.
 - UIAutomation: ordem de foco e nomes em 3/2/1 colunas.

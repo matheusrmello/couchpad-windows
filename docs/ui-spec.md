@@ -1,7 +1,8 @@
 # CouchPad — Especificação de UI (P1–P7a)
 
 - Data: 2026-12-02
-- Fases: P1–P7 implementadas; UI atual em 1.0.40 (Aurora + layout equilibrado, D092/D093)
+- Fases: P1-P7 implementadas; UI atual em 1.0.41 (Aurora + layout equilibrado,
+  D092/D093)
 - Base visual: referência do ShiftPad 2.2.0, recriada com identidade própria
 - Plataforma: Avalonia 12.1.4 / .NET 10 (`net10.0`)
 
@@ -393,7 +394,7 @@ bandeja, autostart e rescue no logon.
 ## 9. Verificação
 
 - Build: 0 avisos, 0 erros.
-- Testes: 543 aprovados (444 Core + 99 App) no HEAD `1b63b2b` — catálogos/i18n,
+- Testes: 547 aprovados (445 Core + 102 App) no HEAD `5baf423` - catálogos/i18n,
   composição do shell, temas, estados da galeria, state machine,
   atrasos/cancelamento, journal, settings, composição Windows, guard, áudio,
   launcher, modos da TV e P6.
