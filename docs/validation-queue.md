@@ -10,8 +10,8 @@
   1020/780/640 pt/en; o código em `42cdbc0` tem **544** (445 Core + 99 App),
   com o teste async novo. Após o merge da UI de notificações, o HEAD `df7fbdb`
   tem **547** (445 Core + 102 App), build 0/0 e smoke, com o helper no payload e
-  a notificação habilitada por padrão. O candidato **1.0.41** (`5baf423`) mantém
-  os 547 testes e o helper no payload; instalador local gerado em `bba997f`
+  a notificação habilitada por padrão. O candidato **1.0.41** tem base/main
+  `5baf423` (547 testes e helper no payload) e artefato local em `bba997f`
   (`1.0.41+bba997f`, 125.359.860 bytes, SHA-256 `5AC630D9…E8A32`), não
   publicado e sem PDBs. O instalador 1.0.40
   foi gerado de worktree limpo (`1.0.40+e8fa264`, 84.366.785 bytes, SHA-256
