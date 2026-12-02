@@ -147,7 +147,7 @@
 deixa de ser experimental. O histórico abaixo permanece.
 
 - Data: 2026-11-12
-- Decisão: prototipar notificações locais atualizáveis para atrasos em processo auxiliar Windows com SDK oficial; manter a contagem na janela e deixar o experimento desativado por padrão (`--experimental-windows-notifications`). O usuário adiou a funcionalidade após o banner não aparecer em testes visuais.
+- Decisão: prototipar notificações locais atualizáveis para atrasos em processo auxiliar Windows com SDK oficial; manter a contagem na janela e deixar o experimento desativado por padrão (flag experimental, removida depois pela D094). O usuário adiou a funcionalidade após o banner não aparecer em testes visuais.
 - Motivo: tornar a contagem visível fora da janela e manter `net10.0` no App/Core, enquanto o SDK exige TFM Windows versionado.
 - Impacto: o build inclui componente Windows App SDK self-contained; falha, atraso, bloqueio ou descarte de notificação não impede nem altera a automação. O SDK aceitou e registrou notificações na Central, mas o usuário não viu o banner; testes e diagnóstico adicionais são necessários antes de habilitar por padrão. Sem servidor ou telemetria do CouchPad; textos são localizados no App.
 
@@ -610,24 +610,22 @@ deixa de ser experimental. O histórico abaixo permanece.
   em Release/`win-x64` self-contained, com a mesma versão do produto, porque o App
   exclui o ProjectReference quando `CouchPadInstallerPublish=true`. A checagem que
   recusava notificações no payload vira asserção do EXE e do ícone do helper. A
-  notificação passa a ser habilitada por padrão no App (mudança de UI em paralelo);
-  o teste visual no app instalado continua na `docs/validation-queue.md`.
+  notificação é habilitada por padrão no App; o teste visual no app instalado
+  continua na `docs/validation-queue.md`.
 - Motivo: o helper já funcionava e o usuário confirmou o toast nesta máquina, mas,
   fora do payload, a notificação não existia na instalação normal.
-- Impacto: o instalador cresce 57.732.163 bytes (84.366.785 → 142.098.948,
+- Impacto: o instalador cresce 57.724.801 bytes (84.366.785 → 142.091.586,
   +68,4%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
-  (213.123.177 bytes em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
-  recursos MUI de 79 diretórios de idioma). O helper é isolado: falha, atraso, bloqueio
-  ou descarte da notificação não impede nem altera a automação. Até o merge da
-  mudança de UI, o App desta base ainda exige a flag antiga para ativar o helper;
-  o payload e a asserção do build já valem. Sem servidor ou telemetria do CouchPad.
-- Evidência: instalador gerado em 02/12/2026 com Inno Setup 6.7.4 a partir de
-  `ab9a0e2` (142.098.948 bytes, SHA-256
-  `E7A4638F70EA4972C9C8690499941C9F5661656128F6F1E997F7CEB6EF348C90`);
-  helper executado direto do payload por 10 s mostrou o toast (`SETTING=Enabled`,
-  `SHOWN`, `PRESENT=True`, `REMOVED`), captura em
-  `C:\Users\Usuario\AppData\Local\Temp\opencode\notif-payload-toast.png`; versão do
-  helper no payload `1.0.40+ab9a0e2`.
+  (aprox. 203 MiB em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
+  recursos MUI). O helper é isolado: falha, atraso, bloqueio ou descarte da
+  notificação não impede nem altera a automação. Sem servidor ou telemetria do
+  CouchPad.
+- Evidência: instalador local de validação `9.9.9`, construído do HEAD `df7fbdb`
+  com Inno Setup 6.7.4 (142.091.586 bytes, SHA-256
+  `D29CC47504164B02D10BF2BDD005F0762CEFBA383BAA93B6067656542617B910`), não é
+  release; helper do payload com aprox. 203 MiB em 495 arquivos; toast testado ao
+  vivo do payload (banner sem duplicação, progresso, remoção e retrigger); capturas
+  em `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-notif-visual\`.
 
 ## Formato de nova decisão
 
