@@ -19,7 +19,7 @@
 | `src/CouchPad.Core` | Contratos, state machine, journal, settings, simulação (sem Win32/Avalonia) |
 | `src/CouchPad.Platform.Windows` | Implementações Windows: CCD, Core Audio, XInput, tasks, rescue |
 | `src/CouchPad.Rescue` | Exe de rescue/watchdog; o App copia o artefato |
-| `src/CouchPad.Notifications.Windows` | Notificação nativa experimental; fora do payload |
+| `src/CouchPad.Notifications.Windows` | Notificação nativa de contagem regressiva; publicada em `notifications\` no payload (D094) |
 | `tests/CouchPad.Core.Tests` | Testes de Core + Platform.Windows com fakes |
 | `tests/CouchPad.App.Tests` | Testes de ViewModels, i18n, updates |
 | `tools/` | 15 harnesses console manuais de hardware/processo |
@@ -52,7 +52,7 @@ $dotnet = "C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe"
   define estilo, sem enforcement automático.
 - Instalador: `packaging\Build-Installer.ps1 -Dotnet $dotnet -Iscc <ISCC.exe> -Version X.Y.Z`.
 - Flags: `--smoke`, `--simulate`, `--gallery`, `--windows-display`, `--windows-gamepad`,
-  `--experimental-windows-notifications`, `--recovery-succeeded`, `--recovery-failed`.
+  `--recovery-succeeded`, `--recovery-failed`.
 
 ## Convenções
 
@@ -75,5 +75,8 @@ $dotnet = "C:\Users\Usuario\Documents\couchpad\.build\dotnet-sdk\dotnet.exe"
 - Estado real em `%LOCALAPPDATA%\CouchPad`; journal `active` bloqueia autostart/rescue.
 - Escritas de display/áudio são opt-in e exigem runbook; falha de rollback = parar.
 - Instalador exige árvore limpa, Inno 6.7.4 e `-p:CouchPadInstallerPublish=true`.
+- `CouchPadInstallerPublish=true` remove o ProjectReference de Notifications do App; o
+  `Build-Installer.ps1` publica o helper à parte em `payload\notifications` e falha se o
+  EXE ou o ícone não estiverem lá (D094).
 - Sem admin por padrão; não encerrar processos de terceiros; sem telemetria.
 - Codex está descontinuado (D079); vale `HANDOFF.md` + `docs/decisions.md`.

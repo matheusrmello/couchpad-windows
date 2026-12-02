@@ -143,6 +143,9 @@
 
 ## D052 — Experimento adiado: contagem em notificação local do Windows
 
+**Superada pela D094 (2026-12-02):** o helper entrou no payload e a notificação
+deixa de ser experimental. O histórico abaixo permanece.
+
 - Data: 2026-11-12
 - Decisão: prototipar notificações locais atualizáveis para atrasos em processo auxiliar Windows com SDK oficial; manter a contagem na janela e deixar o experimento desativado por padrão (`--experimental-windows-notifications`). O usuário adiou a funcionalidade após o banner não aparecer em testes visuais.
 - Motivo: tornar a contagem visível fora da janela e manter `net10.0` no App/Core, enquanto o SDK exige TFM Windows versionado.
@@ -230,7 +233,7 @@
 
 ## D066 — Instalador per-user e preservação de dados
 
-- Gerar um EXE com Inno Setup 6.7.4 para o Windows x64. O App e o rescue compartilham o runtime .NET autocontido, com os dois catálogos de localização e os assets originais. O pacote exclui o componente de notificações experimentais.
+- Gerar um EXE com Inno Setup 6.7.4 para o Windows x64. O App e o rescue compartilham o runtime .NET autocontido, com os dois catálogos de localização e os assets originais. O pacote exclui o componente de notificações experimentais. A exclusão foi revista pela D094.
 - Instalar em `%LOCALAPPDATA%\Programs\CouchPad` e registrar a tarefa independente de recuperação. O autostart do App permanece opt-in pela interface. Upgrade no mesmo diretório preserva as tarefas próprias e os dados de usuário.
 - A desinstalação verifica a ausência de journal sob o lock da sessão antes de remover as tarefas próprias e os arquivos do pacote. Configurações e diagnósticos em `%LOCALAPPDATA%\CouchPad` são preservados intencionalmente. Em reinstalação após desinstalar, o usuário pode habilitar o autostart novamente.
 
@@ -597,6 +600,32 @@
   única de cada card e o limite de 360 px; 99 testes App, build Debug/Release
   0/0, smoke 1020/780/640 pt/en e capturas em 1920x976, 1020x780, 780x780 e
   640x640 em `Shared/couchpad/layout-balance-captures`.
+
+## D094 - Notificação nativa de contagem regressiva no payload
+
+- Data: 2026-12-02
+- Decisão: incluir `CouchPad.Notifications.Windows` no payload do instalador em
+  `notifications\CouchPad.Notifications.Windows.exe` e deixar de tratá-lo como
+  experimental. O `packaging/Build-Installer.ps1` publica o helper explicitamente
+  em Release/`win-x64` self-contained, com a mesma versão do produto, porque o App
+  exclui o ProjectReference quando `CouchPadInstallerPublish=true`. A checagem que
+  recusava notificações no payload vira asserção do EXE e do ícone do helper. A
+  notificação passa a ser habilitada por padrão no App (mudança de UI em paralelo);
+  o teste visual no app instalado continua na `docs/validation-queue.md`.
+- Motivo: o helper já funcionava e o usuário confirmou o toast nesta máquina, mas,
+  fora do payload, a notificação não existia na instalação normal.
+- Impacto: o instalador cresce 57.731.069 bytes (84.366.785 → 142.097.854,
+  +68,4%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
+  (213.123.177 bytes em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
+  recursos MUI de dezenas de idiomas). O helper é isolado: falha, atraso, bloqueio
+  ou descarte da notificação não impede nem altera a automação. Até o merge da
+  mudança de UI, o App desta base ainda exige a flag antiga para ativar o helper;
+  o payload e a asserção do build já valem. Sem servidor ou telemetria do CouchPad.
+- Evidência: instalador gerado em 02/12/2026 com Inno Setup 6.7.4; helper executado
+  direto do payload por 10 s mostrou o toast (`SETTING=Enabled`, `SHOWN`,
+  `PRESENT=True`, `REMOVED`), captura em
+  `C:\Users\Usuario\AppData\Local\Temp\opencode\notif-payload-toast.png`; versão do
+  helper no payload `1.0.40+94db341`.
 
 ## Formato de nova decisão
 

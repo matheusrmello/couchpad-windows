@@ -72,9 +72,17 @@
 - **Rescue real verificado:** logon com journal `pending` criado antes de apply e recuperação assistida pelo botão após interrupção de sessão `active` com Somente TV e áudio na Samsung.
 - **Evidência:** teste de crash/reinício, matrix P6, tag `v0.6.0-hardware`.
 
-### 4. Notificação nativa (adiada)
+### 4. Notificação nativa (no app instalado)
 
-- **Status:** protótipo desativado por padrão, sem aceite. O SDK registrou a notificação na Central, mas o usuário não viu o banner; a identidade e as configurações do Windows exigem investigação adicional. A contagem na janela permanece ativa. Antes de habilitar, verificar comportamento do SDK, inclusive ausência de telemetria, e repetir teste visual de contagem/cancelamento.
+- **Dono:** OpenCode.
+- **Payload pronto:** desde a D094 o helper `CouchPad.Notifications.Windows` faz parte
+  do instalador em `notifications\`; o `Build-Installer.ps1` publica o projeto e falha
+  se o EXE ou o ícone faltarem.
+- **Teste direto:** helper executado do payload por 10 s mostrou o toast (`SHOWN`,
+  `PRESENT=True`), captura em
+  `C:\Users\Usuario\AppData\Local\Temp\opencode\notif-payload-toast.png`.
+- **Pendente:** teste visual no app instalado (contagem, atualização e cancelamento)
+  depois que o App passar a habilitar por padrão; hardware/TV segue pendente.
 
 ### 5. HDR (adiado)
 
@@ -374,5 +382,5 @@ Transição compacta e o subtítulo do hero.
   nova publicação nesta etapa.
 - A 1.0.39 é a pré-release publicada; a 1.0.38 continua retida e não foi
   reescrita.
-- Continuam fora desta fila: reconexão do watcher com evidência independente,
-  HDR e notificações nativas.
+- Continuam fora desta fila: reconexão do watcher com evidência independente e
+  HDR.
