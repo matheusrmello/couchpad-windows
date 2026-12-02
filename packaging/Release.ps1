@@ -7,16 +7,17 @@ Path to gh.exe. Defaults to "gh" (PATH); use an absolute path when GitHub CLI
 is installed outside PATH.
 
 .DESCRIPTION
-The script refuses to build when tracked files are modified, with a version
-different from Directory.Build.props, or with an existing tag. Untracked files
-are ignored because they are not part of the build.
+The script refuses to build when tracked files are modified, when any untracked
+path other than docs/openbot-team.md exists, with a version different from
+Directory.Build.props, or with an existing tag.
 
 -Publish additionally requires -Channel, an authenticated gh, the main branch
 fast-forwarded to origin/main, and no existing release. The script pushes main,
 creates and pushes the annotated tag, then creates the GitHub release. If the
-release fails after the tag push, it deletes the remote and local tag. Use
--DryRun to validate the inputs and print the steps without building, tagging,
-pushing or publishing.
+release fails after the tag push, it deletes the remote and local tag; a failed
+tag cleanup is reported as an error with the manual commands. Use -DryRun to
+validate the inputs and print the steps without building, tagging, pushing or
+publishing.
 #>
 [CmdletBinding()]
 param(
@@ -71,13 +72,15 @@ function Get-PropsVersion {
 }
 
 function Assert-CleanWorktree {
-    # Untracked files are not part of the build; tracked changes still block.
-    $status = & $git -C $root status --porcelain --untracked-files=no
+    # Only the user's untracked docs/openbot-team.md is allowed. Any tracked
+    # change or any other untracked path blocks the release.
+    $status = @(& $git -C $root status --porcelain --untracked-files=normal)
     if ($LASTEXITCODE -ne 0) {
         throw 'git status failed.'
     }
-    if (@($status).Count -gt 0) {
-        throw "Git worktree has tracked changes:`n$($status -join "`n")"
+    $blocking = @($status | Where-Object { $_ -ne '?? docs/openbot-team.md' })
+    if ($blocking.Count -gt 0) {
+        throw "Release blocked by worktree changes; only untracked docs/openbot-team.md is allowed:`n$($blocking -join "`n")"
     }
 }
 
@@ -295,17 +298,22 @@ if ($Publish) {
     }
     catch {
         $releaseError = $_
+        $cleanupErrors = @()
         if ($tagPushed) {
             & $git -C $root push origin ":refs/tags/$tag" *> $null
             if ($LASTEXITCODE -ne 0) {
-                Write-Warning "Could not delete remote tag $tag after the release failure."
+                $cleanupErrors += "git push origin :refs/tags/$tag"
             }
         }
         if ($tagCreated) {
             & $git -C $root tag -d $tag *> $null
             if ($LASTEXITCODE -ne 0) {
-                Write-Warning "Could not delete local tag $tag after the release failure."
+                $cleanupErrors += "git tag -d $tag"
             }
+        }
+        if ($cleanupErrors.Count -gt 0) {
+            $manual = $cleanupErrors -join '; '
+            throw "Release $tag failed and tag cleanup also failed. Original error: $($releaseError.Exception.Message). Run manually: $manual"
         }
         throw $releaseError
     }

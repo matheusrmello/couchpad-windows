@@ -2,9 +2,10 @@
 
 - Atualizado: 2026-12-02
 - Estado atual: **1.0.40 publicada em 02/12/2026**. O shell Aurora usa a
-  distribuição equilibrada de cards e o plano puro de layout; o main local em
-  `0b77030` tem 544 testes (445 Core + 99 App), com o teste async novo. A
-  release 1.0.40 publicada permanece com 543 testes (444 Core + 99 App).
+  distribuição equilibrada de cards e o plano puro de layout; o código em
+  `42cdbc0` tem 544 testes (445 Core + 99 App), com o teste async novo. O HEAD
+  de docs/script é `d5db9f4`. A release 1.0.40 publicada permanece com 543
+  testes (444 Core + 99 App).
 - Publicação: 1.0.39 publicada como pré-release em 01/12/2026; 1.0.40 publicada
   como estável em 02/12/2026.
 - Campo: a 1.0.38 foi validada em campo só em parte; hardware/TV das versões
@@ -32,7 +33,7 @@
 |---|---|---:|---|---|
 | 1.0.38 | 30/11/2026 | 504 | Validada em campo só em parte; retida, não publicada | Filtro Full HD/4K e escala por modo (D091) |
 | 1.0.39 | 01/12/2026 | 532 | Publicada como pré-release | Shell Aurora, remoção da combinação/`KeyChip`, restore/GDI/toggle e testes D086 |
-| 1.0.40 | 02/12/2026 | 543 | Publicada como estável; 543 na publicação, 544 no main atual | Distribuição 3/2/1, Transição compacta, hero à esquerda e `MainWindowLayout` |
+| 1.0.40 | 02/12/2026 | 543 | Publicada como estável; 543 na publicação, 544 no código `42cdbc0` (HEAD docs/script `d5db9f4`) | Distribuição 3/2/1, Transição compacta, hero à esquerda e `MainWindowLayout` |
 
 ## Pendências de campo
 
