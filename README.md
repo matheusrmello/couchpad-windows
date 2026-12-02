@@ -21,8 +21,11 @@ independente (clean-room) em Avalonia + .NET 10.
 - **P7a aceita:** acessibilidade, localização e seis capturas oficiais.
 - **P7b validada:** instalação, reinstalação e desinstalação em conta padrão,
   com autostart e bandeja verificados.
-- **Adiados:** HDR e notificações nativas; a reconexão do watcher durante a
-  contagem ainda carece de evidência independente.
+- **Adiados:** HDR; a reconexão do watcher durante a contagem ainda carece de
+  evidência independente.
+- **Notificação nativa:** a contagem regressiva do Windows está habilitada por
+  padrão, com o helper em `notifications\` no payload; ressalva de +57,7 MB no
+  instalador.
 
 Versão `1.0.0`. Debug e Release passaram com 0 avisos, 0 erros e **259 testes**
 em cada configuração. [Notas da versão](docs/release-notes-draft.md).
@@ -87,14 +90,16 @@ Para simular em desenvolvimento, execute `CouchPad.exe --simulate`.
   áudio entre salas/configurações.
 - Diagnóstico explicável da identificação de TV, monitor e áudio, com motivo e
   confiança, sem alterar hardware.
-- HDR e notificações nativas: adiados; não declarar suportados.
+- HDR: adiado; não declarar suportado.
+- Notificação nativa da contagem regressiva: suportada e habilitada por padrão;
+  helper testado visualmente no payload, com teste no app instalado pendente.
 
 ## Lacunas conhecidas
 
 - A reconexão do watcher durante a contagem tem relato visual, mas falta
   evidência independente com timestamps/eventos.
 - Dispositivos HID sem XInput estão fora do watcher atual.
-- HDR e notificações nativas adiados.
+- HDR adiado.
 - `SetDisplayConfig` travado e certas normalizações de driver não foram
   reproduzidos; ver limitações nas matrizes.
 - Narrator/NVDA completo ainda não foi executado; UIAutomation foi validado.
