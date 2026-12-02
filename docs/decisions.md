@@ -614,18 +614,20 @@ deixa de ser experimental. O histórico abaixo permanece.
   o teste visual no app instalado continua na `docs/validation-queue.md`.
 - Motivo: o helper já funcionava e o usuário confirmou o toast nesta máquina, mas,
   fora do payload, a notificação não existia na instalação normal.
-- Impacto: o instalador cresce 57.731.069 bytes (84.366.785 → 142.097.854,
+- Impacto: o instalador cresce 57.732.163 bytes (84.366.785 → 142.098.948,
   +68,4%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
   (213.123.177 bytes em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
-  recursos MUI de dezenas de idiomas). O helper é isolado: falha, atraso, bloqueio
+  recursos MUI de 79 diretórios de idioma). O helper é isolado: falha, atraso, bloqueio
   ou descarte da notificação não impede nem altera a automação. Até o merge da
   mudança de UI, o App desta base ainda exige a flag antiga para ativar o helper;
   o payload e a asserção do build já valem. Sem servidor ou telemetria do CouchPad.
-- Evidência: instalador gerado em 02/12/2026 com Inno Setup 6.7.4; helper executado
-  direto do payload por 10 s mostrou o toast (`SETTING=Enabled`, `SHOWN`,
-  `PRESENT=True`, `REMOVED`), captura em
+- Evidência: instalador gerado em 02/12/2026 com Inno Setup 6.7.4 a partir de
+  `ab9a0e2` (142.098.948 bytes, SHA-256
+  `E7A4638F70EA4972C9C8690499941C9F5661656128F6F1E997F7CEB6EF348C90`);
+  helper executado direto do payload por 10 s mostrou o toast (`SETTING=Enabled`,
+  `SHOWN`, `PRESENT=True`, `REMOVED`), captura em
   `C:\Users\Usuario\AppData\Local\Temp\opencode\notif-payload-toast.png`; versão do
-  helper no payload `1.0.40+94db341`.
+  helper no payload `1.0.40+ab9a0e2`.
 
 ## Formato de nova decisão
 
