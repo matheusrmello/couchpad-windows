@@ -3,7 +3,7 @@
 - Atualizado: 2026-12-02
 - Estado atual: **1.0.40 publicada em 02/12/2026**. O shell Aurora usa a
   distribuição equilibrada de cards e o plano puro de layout; o main local em
-  `42cdbc0` tem 544 testes (444 Core + 100 App), com o teste async novo. A
+  `42cdbc0` tem 544 testes (445 Core + 99 App), com o teste async novo. A
   release 1.0.40 publicada permanece com 543 testes (444 Core + 99 App).
 - Publicação: 1.0.39 publicada como pré-release em 01/12/2026; 1.0.40 publicada
   como estável em 02/12/2026.
