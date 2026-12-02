@@ -1,6 +1,24 @@
 # Histórico de versões
 
-## 1.0.39 (2026-12-01, preparado; não publicado)
+## 1.0.40 (2026-12-02, preparado; não publicado)
+
+- Nova distribuição dos cards em 3 colunas: [Automação, Contagem, Launchers],
+  [Display, Parâmetros] e [TV, Transição, Gamepad]. Em 2 colunas:
+  [Automação, Display, Contagem, Gamepad] e
+  [TV, Transição, Launchers, Parâmetros]. Em 1 coluna: Automação, Display, TV,
+  Transição, Gamepad, Contagem, Launchers e Parâmetros.
+- O card Transição coloca os modos de tela e áudio lado a lado quando a área
+  útil do card tem `>= 360 px`; abaixo disso, empilha.
+- O subtítulo do hero fica alinhado à esquerda, sob o título.
+- O plano do masonry passa a ser puro em `MainWindowLayout.cs`, com os nomes dos
+  cards por coluna; `ApplyLayout` só move os controles conforme o plano.
+- 11 testes novos de layout (três distribuições, presença única de cada card e
+  limite de 360 px). Gate do QA: 543 testes (444 Core + 99 App), build
+  Debug/Release 0/0 e smoke 1020/780/640 pt/en.
+- Documentação sincronizada: `docs/ui-spec.md`, `docs/ui-a11y-checklist.md`,
+  `docs/codebase-map.md`, D093 e fila de validação.
+
+## 1.0.39 (2026-12-01, publicado como pré-release em 01/12/2026)
 
 - Redesign Aurora do shell: hero full-width com título/subtítulo de estado e o
   único toggle “Ouvindo gamepad”; superfícies de vidro com gradiente, borda
@@ -32,7 +50,7 @@
 - Instalador gerado de worktree limpo no commit `40481e3`, com product version
   `1.0.39+40481e3`: 84.369.091 bytes, SHA-256
   `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`.
-  **Preparado, não publicado.**
+  **Publicado como pré-release em 01/12/2026.**
 
 ## 1.0.38 (validada em campo, retida aguardando decisão de publicação)
 

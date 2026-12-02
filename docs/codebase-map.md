@@ -104,7 +104,7 @@ Verificação factual: todos os `DllImport` estão em `Platform.Windows` (`Windo
 - XAML declarativo com `x:DataType` e `AvaloniaUseCompiledBindingsByDefault=true`; todo o texto visível vem de `{loc:Tr chave}` (213 ocorrências em `Views/*.axaml`).
 - Tokens centralizados em `Themes/Tokens.axaml` (`CouchPad.Background`, `CouchPad.Accent`, `CouchPad.SurfaceRaised`, tipografia, espaçamento), consumidos por `{DynamicResource ...}`.
 - Componentes como `TemplatedControl`/`ContentControl` com `ControlTheme` em `Themes/Components.axaml`; variações por classe em `Themes/Controls.axaml` (`TextBlock.cardTitle`, `Button.loading`, `Button.updateNotice`).
-- Breakpoints e layout em `Views/MainWindow.axaml.cs`: `WideBreakpoint = 1000`, `MediumBreakpoint = 720`; `ApplyLayout` recria colunas/linhas do `CardsGrid`, posiciona 8 cards e reordena os filhos para alinhar a ordem de Tab à ordem visual.
+- Breakpoints e layout em `Views/MainWindow.axaml.cs`: `WideBreakpoint = 1000`, `MediumBreakpoint = 720`; o plano puro `Views/MainWindowLayout.cs` define os 8 cards por coluna em `3/2/1`, e `ApplyLayout` recria colunas/linhas do `CardsGrid`, move os cards por nome e alinha a ordem de Tab à ordem visual. `MainWindowLayout` também calcula o limite de 360 px da Transição.
 - Acessibilidade: 60 usos de `AutomationProperties` em `Views/*.axaml`, incluindo `AutomationProperties.Name` e `LiveSetting="Polite"`; foco visível de 2 px, estados com texto além de cor (`docs/ui-spec.md`); checklist em `docs/ui-a11y-checklist.md`.
 
 ## 8. Padrões de i18n

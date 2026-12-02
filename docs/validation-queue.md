@@ -1,18 +1,17 @@
 # Fila de validação sequencial
 
-- Data: 2026-12-01
+- Data: 2026-12-02
 - Regra: `AGENTS.md` — uma validação por vez, com evidência registrada antes
   da próxima; continuar automaticamente; pedir apenas ação física indispensável;
   parar em falha de rollback, tela preta ou watchdog que não restaura.
-- Estado atual: `1.0.39` **preparado, não instalado e não publicado**. Base
-  `85a3b9c`; commit de release `40481e3`. O gate do QA informa **532 testes**
-  (444 Core + 88 App), build Debug/Release 0 avisos/0 erros, smoke
-  1020/780/640 pt/en e i18n 245/245. O instalador 1.0.39 foi gerado de worktree
-  limpo (`1.0.39+40481e3`, 84.369.091 bytes, SHA-256
-  `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`);
-  falta instalar/validar em conta padrão e hardware/TV. A 1.0.38 segue validada
-  em campo e **retida, não publicada**. Última release pública: `v1.0.37`
-  (pré-release, 30/11/2026). O item 16 abaixo é histórico do candidato 1.0.33.
+- Estado atual: `1.0.40` **preparado, não instalado e não publicado**. Base
+  `1b63b2b`. O gate do QA informa **543 testes** (444 Core + 99 App), build
+  Debug/Release 0 avisos/0 erros e smoke 1020/780/640 pt/en. O instalador 1.0.40
+  foi gerado de worktree limpo; bytes e SHA-256 ficam registrados abaixo após o
+  build. Falta instalar/validar em conta padrão e hardware/TV. A 1.0.39 foi
+  publicada como pré-release em 01/12/2026 e é a base instalada informada pelo
+  lead. A 1.0.38 segue validada em campo e retida. O item 16 abaixo é histórico
+  do candidato 1.0.33.
 
 ## Status das fases
 
@@ -26,7 +25,8 @@
 | P7b release | **Aceita** | Instalador em conta padrão, autostart, reinstalação, desinstalação e tag `v1.0.0` |
 | Candidatos 1.0.21–1.0.33 | **Histórico** | Modo/escala da TV, shell 1.0.24, correções de display/áudio, estabilização da topologia e ativação por flags com fallback (D082, D084–D088); o item 16 preserva essa trilha e não é o estado atual |
 | 1.0.38 | **Validada em campo, retida; aceite de hardware/TV pendente** | Gate final `bd80f2b`: 526 testes (85 App + 441 Core), 0/0, smoke e i18n 243/243, aprovado com ressalvas; instalador 1.0.38 instalado e validado em campo, retido; fixes de restore/toggle em `fix/1.0.38-hardening` (`bd80f2b`), não publicados; checklist em `docs/test-checklist-1.0.38.md` |
-| 1.0.39 | **Preparado, não publicado** | Aurora, remoção da combinação/`KeyChip`, restore/`VerifySnapshot`, GDI, toggle em `Applying` e testes D086; gate 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 e i18n 245/245; instalador `1.0.39+40481e3` (84.369.091 bytes, SHA `2D3E71A9…32D4`), não instalado; notas em `docs/release-notes-1.0.39.md` |
+| 1.0.39 | **Publicado como pré-release em 01/12/2026** | Aurora, remoção da combinação/`KeyChip`, restore/`VerifySnapshot`, GDI, toggle em `Applying` e testes D086; gate 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 e i18n 245/245; instalador `1.0.39+40481e3` (84.369.091 bytes, SHA `2D3E71A9…32D4`); notas em `docs/release-notes-1.0.39.md` |
+| 1.0.40 | **Preparado; hash pendente** | Distribuição nova dos cards (3/2/1), Transição compacta a partir de 360 px, subtítulo do hero à esquerda e plano puro `MainWindowLayout`; 11 testes novos; gate 543 testes (444 Core + 99 App), 0/0, smoke 1020/780/640; instalador em geração; notas em `docs/release-notes-1.0.40.md` |
 
 ## Fila, em ordem
 
@@ -352,25 +352,22 @@
 
 ## Próxima ação
 
-Instalar e validar o pacote **1.0.39** em conta padrão, sem elevação, com o
-usuário presente. O instalador foi gerado a partir de `85a3b9c` (commit de
-release `40481e3`) e está **não publicado**; falta o aceite de instalação,
-reinstalação, desinstalação e hardware/TV. Use o checklist da 1.0.38 como base
-para os itens ainda aplicáveis e acrescente a inspeção do shell Aurora.
+Instalar e validar o pacote **1.0.40** em conta padrão, sem elevação, com o
+usuário presente. O instalador foi gerado a partir de `1b63b2b` e está **não
+publicado**; falta o aceite de instalação, reinstalação, desinstalação e
+hardware/TV. Use o checklist da 1.0.38 como base e confira a distribuição nova
+dos cards, a Transição compacta e o subtítulo do hero.
 
-- Instalador: `artifacts/installer-1.0.39/cf5c2610.../output/CouchPad-Setup-1.0.39-win-x64.exe`,
-  84.369.091 bytes, SHA-256
-  `2D3E71A9A50966A1E8806FA7D5E3F36964EE8B45D89914A42DBE07DE7D4C32D4`,
-  product version `1.0.39+40481e3`; App e rescue `1.0.39.0`.
-- Gate do QA: 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 pt/en e
-  i18n 245/245 na base. A Aurora tem medições de UI a 125%, mas não validação
-  em TV.
-- Riscos a observar no aceite: `WaitForPoll` bloqueante por até 6 s, rollback
-  com token default e o shell Aurora sem hardware/TV.
+- Instalador: `artifacts/installer-1.0.40/.../output/CouchPad-Setup-1.0.40-win-x64.exe`;
+  bytes, SHA-256 e product version serão preenchidos após o build.
+- Gate do QA: 543 testes (444 Core + 99 App), 0/0 e smoke 1020/780/640 pt/en.
+  O layout tem testes puros e capturas, mas não validação em TV.
+- Riscos a observar no aceite: hardware/TV não validados desde a 1.0.39,
+  renderização do layout fora dos breakpoints medidos e leitor de tela manual.
 - Depois do aceite: decidir a publicação com o lead/usuário, confirmar bytes,
   SHA-256 e tag, e atualizar README, capturas oficiais e este arquivo. Sem
   decisão, nada é publicado nem tagueado.
-- A 1.0.38 continua retida; a tag `v1.0.38` e o instalador de `90ffb7e` não
-  foram reescritos.
+- A 1.0.39 é a pré-release publicada; a 1.0.38 continua retida e não foi
+  reescrita.
 - Continuam fora desta fila: reconexão do watcher com evidência independente,
   HDR e notificações nativas.

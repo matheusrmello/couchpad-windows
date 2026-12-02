@@ -1,7 +1,7 @@
 # Checklist de acessibilidade — P7a
 
 - Data: 2026-11-16
-- Atualização: 2026-12-01 (shell Aurora, 8 cards, 245 chaves)
+- Atualização: 2026-12-02 (shell Aurora, layout balanceado, 245 chaves)
 - Aceite do usuário: 2026-11-13 (P7a); perfis adicionados em 2026-11-16
 - Escopo: shell Avalonia, cards, controles, bandeja, autostart, recuperação
   assistida, i18n e estados de erro
@@ -138,7 +138,7 @@ $dotnet = "C:\Users\Usuario\OpenBot\Shared\tools\dotnet10\dotnet.exe"
 ```
 
 - Build 0 avisos/0 erros.
-- 532 testes no gate do Aurora (`8e4f5cd`: 88 App + 444 Core).
+- 543 testes no gate do layout (`1b63b2b`: 99 App + 444 Core).
 - Smoke OK.
 - Capturas oficiais em `docs/screenshots/` nos 3 breakpoints × 2 idiomas.
 - UIAutomation: ordem de foco e nomes em 3/2/1 colunas.

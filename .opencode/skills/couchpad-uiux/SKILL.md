@@ -45,7 +45,7 @@ Toda decisão precisa caber nos tokens, no i18n e na fronteira de camadas.
   Parâmetros. O card de combinação foi removido (D092), junto com `KeyChip`.
 - Cabeçalho: logo em bloco, nome/tagline, regra de acento, idioma, pill de
   estado e aviso de atualização opcional.
-- 89 tokens `CouchPad.*`; 245 chaves em cada catálogo; 532 testes.
+- 89 tokens `CouchPad.*`; 245 chaves em cada catálogo; 543 testes.
 - Referências: `docs/ui-spec.md`, `docs/ui-a11y-checklist.md`,
   `docs/screenshots/README.md`, `docs/decisions.md` (D092).
 
@@ -53,16 +53,16 @@ Toda decisão precisa caber nos tokens, no i18n e na fronteira de camadas.
 
 | Largura | Colunas | Ordem |
 |---|---|---|
-| ≥ 1000 px | 3 | Automação + Contagem + Launchers; Display + Gamepad; TV + Transição + Parâmetros |
-| 720–999 px | 2 | Display + Automação + Contagem + Launchers; TV + Gamepad + Transição + Parâmetros |
-| < 720 px | 1 | Automação, Display, TV, Gamepad, Contagem, Transição, Launchers, Parâmetros |
+| ≥ 1000 px | 3 | Automação + Contagem + Launchers; Display + Parâmetros; TV + Transição + Gamepad |
+| 720–999 px | 2 | Automação + Display + Contagem + Gamepad; TV + Transição + Launchers + Parâmetros |
+| < 720 px | 1 | Automação, Display, TV, Transição, Gamepad, Contagem, Launchers, Parâmetros |
 
 - Janela padrão 1020×780; mínimo 640×640; conteúdo rola, cabeçalho, hero e
   rodapé ficam.
 - Sem scroll horizontal. Em 1 coluna, nada de cortar à direita.
 - Agrupe cards de altura parecida; evite células com vazio gigante.
-- A ordem de Tab segue a ordem visual em cada breakpoint (`ApplyLayout`); o hero
-  vem antes dos cards.
+- A ordem de Tab segue a ordem visual em cada breakpoint (`MainWindowLayout` +
+  `ApplyLayout`); o hero vem antes dos cards.
 
 ## Linguagem visual
 

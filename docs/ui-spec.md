@@ -1,7 +1,7 @@
 # CouchPad — Especificação de UI (P1–P7a)
 
-- Data: 2026-12-01
-- Fases: P1–P7 implementadas; UI atual em 1.0.38 com shell Aurora (D092)
+- Data: 2026-12-02
+- Fases: P1–P7 implementadas; UI atual em 1.0.40 (Aurora + layout equilibrado, D092/D093)
 - Base visual: referência do ShiftPad 2.2.0, recriada com identidade própria
 - Plataforma: Avalonia 12.1.4 / .NET 10 (`net10.0`)
 
@@ -30,9 +30,9 @@
 
 | Largura da janela | Colunas | Organização |
 |---|---|---|
-| `>= 1000 px` | 3 | coluna 0: Automação, Contagem, Launchers; coluna 1: Display, Gamepad; coluna 2: TV, Transição, Parâmetros |
-| `720–999 px` | 2 | coluna 0: Display, Automação, Contagem, Launchers; coluna 1: TV, Gamepad, Transição, Parâmetros |
-| `< 720 px` | 1 | Automação, Display, TV, Gamepad, Contagem, Transição, Launchers, Parâmetros |
+| `>= 1000 px` | 3 | coluna 0: Automação, Contagem, Launchers; coluna 1: Display, Parâmetros; coluna 2: TV, Transição, Gamepad |
+| `720–999 px` | 2 | coluna 0: Automação, Display, Contagem, Gamepad; coluna 1: TV, Transição, Launchers, Parâmetros |
+| `< 720 px` | 1 | Automação, Display, TV, Transição, Gamepad, Contagem, Launchers, Parâmetros |
 
 - Janela padrão: `1020 × 780`.
 - Mínimo: `640 × 640`.
@@ -51,10 +51,11 @@
   vazios; agora um card curto simplesmente encerra a sua altura e o próximo
   sobe.
 - A ordem de `Tab` segue a ordem de adição dos cards em cada coluna.
-- A distribuição é feita em `MainWindow.axaml.cs` (`ApplyLayout`), que limpa e
-  repovoa as três colunas e recria as definições ao trocar `3 → 2 → 1` colunas,
-  mantendo o XAML declarativo. Zerar `Grid.Column` antes de limpar as
-  definições evita o crash de redimensionamento.
+- A distribuição vem do plano puro `MainWindowLayout.cs` (`Columns`), que lista
+  os nomes dos cards por coluna para `3`, `2` e `1` coluna. `ApplyLayout` em
+  `MainWindow.axaml.cs` só move os controles por nome e recria as definições ao
+  trocar de breakpoint; o XAML permanece declarativo. Zerar `Grid.Column` antes
+  de limpar as definições evita o crash de redimensionamento.
 
 ### 2.2 Card TV separado
 
@@ -71,11 +72,11 @@
 | Automação | coluna 0 | coluna 0 | linha 0 |
 | Display | coluna 1 | coluna 0 | linha 1 |
 | TV | coluna 2 | coluna 1 | linha 2 |
-| Gamepad | coluna 1 | coluna 1 | linha 3 |
-| Contagem | coluna 0 | coluna 0 | linha 4 |
-| Transição | coluna 2 | coluna 1 | linha 5 |
+| Transição | coluna 2 | coluna 1 | linha 3 |
+| Gamepad | coluna 2 | coluna 1 | linha 4 |
+| Contagem | coluna 0 | coluna 0 | linha 5 |
 | Launchers | coluna 0 | coluna 0 | linha 6 |
-| Parâmetros | coluna 2 | coluna 1 | linha 7 |
+| Parâmetros | coluna 1 | coluna 1 | linha 7 |
 
 A ordem de leitura em uma coluna é a ordem de cima para baixo. Os cards não
 mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
@@ -113,7 +114,8 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 - Contém o **único** `ToggleSwitch` do shell, rotulado `automation.toggle`
   (“Ouvindo gamepad”), com `HelpText` e o mesmo binding/guard do coordinator
   (`CanToggleAutomation`, desabilitado em `Applying`).
-- O subtítulo é o `HelpText` acessível da faixa; o estado também aparece na pill.
+- O subtítulo é o `HelpText` acessível da faixa, alinhado à esquerda sob o
+  título; o estado também aparece na pill.
 - Entrada por opacidade de `200 ms` com stagger de `24 ms` por card (máximo
   ~370 ms), só na primeira carga.
 
@@ -193,6 +195,9 @@ mudam de conteúdo entre breakpoints; apenas a coluna e a posição mudam.
 - Título `section.transition`.
 - Select de modo de tela: Somente TV, Estender, Espelhar.
 - Select de modo de áudio: Mover para HDMI, Manter atual.
+- Com área útil de card `>= 360 px`, os dois selects ficam lado a lado; abaixo
+  disso, empilham. O cálculo fica em `MainWindowLayout.CardWidth` e
+  `TransitionSideBySide`.
 - Padrões: Somente TV e Mover para HDMI.
 
 ### 3.9 Card Launchers
@@ -388,7 +393,7 @@ bandeja, autostart e rescue no logon.
 ## 9. Verificação
 
 - Build: 0 avisos, 0 erros.
-- Testes: 532 aprovados (444 Core + 88 App) no HEAD `8e4f5cd` — catálogos/i18n,
+- Testes: 543 aprovados (444 Core + 99 App) no HEAD `1b63b2b` — catálogos/i18n,
   composição do shell, temas, estados da galeria, state machine,
   atrasos/cancelamento, journal, settings, composição Windows, guard, áudio,
   launcher, modos da TV e P6.

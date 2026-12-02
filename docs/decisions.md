@@ -577,7 +577,7 @@
   secundário no rodapé 7,49:1, pill neutro 6,17:1, pill ativo e botão primário
   6,05:1, warning 8,11:1, danger 4,62:1 e borda do switch 4,41:1.
 
-## D093 - Distribuição equilibrada dos cards em 1.0.39
+## D093 - Distribuição equilibrada dos cards em 1.0.40
 
 - Data: 2026-12-02
 - Decisão: fixar a distribuição aprovada do masonry no plano puro
