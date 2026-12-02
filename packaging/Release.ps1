@@ -123,8 +123,14 @@ function Assert-PublishInputs([string] $GhPath) {
     if (!$Channel) {
         throw '-Publish requires -Channel prerelease or -Channel stable.'
     }
+    # Windows PowerShell 5.1 promotes native stderr to a terminating error under
+    # ErrorActionPreference=Stop; probe with Continue and trust only the exit code.
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & $GhPath auth status *> $null
-    if ($LASTEXITCODE -ne 0) {
+    $authExit = $LASTEXITCODE
+    $ErrorActionPreference = $previousEap
+    if ($authExit -ne 0) {
         throw "gh is not authenticated at $GhPath. Run gh auth login before publishing."
     }
     $branch = (& $git -C $root rev-parse --abbrev-ref HEAD).Trim()
@@ -160,8 +166,12 @@ function Assert-PublishInputs([string] $GhPath) {
         throw "Release notes not found: docs\release-notes-$Version.md"
     }
 
+    $previousEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & $GhPath release view "v$Version" *> $null
-    if ($LASTEXITCODE -eq 0) {
+    $releaseExists = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = $previousEap
+    if ($releaseExists) {
         throw "Release v$Version already exists."
     }
 }
@@ -290,8 +300,12 @@ if ($Publish) {
         else {
             $releaseArgs += '--latest'
         }
+        $previousEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
         & $ghPath @releaseArgs
-        if ($LASTEXITCODE -ne 0) {
+        $ghExit = $LASTEXITCODE
+        $ErrorActionPreference = $previousEap
+        if ($ghExit -ne 0) {
             throw "gh release create failed for $tag."
         }
         Write-Host "Published $tag ($Channel)."
