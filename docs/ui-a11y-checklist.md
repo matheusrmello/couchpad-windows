@@ -123,7 +123,8 @@ Ajuste: `DangerMuted` passou de `#3A1D1E` (4,39:1) para `#35191B`
   nomes foram validados por UIAutomation.
 - A bandeja é nativa do Windows; o menu não foi percorrido por leitor de tela.
 - O anúncio da contagem regressiva pode ser frequente em atrasos de 5 s.
-- HDR e notificações nativas adiados não entram neste checklist.
+- HDR (adiado) não entra neste checklist; a notificação nativa habilitada por
+  padrão depende do teste visual do item 4 da `docs/validation-queue.md`.
 - O HUD de monitoramento (card, chip de FPS, chord e overlay) foi removido na
   1.0.20 (D081); os itens correspondentes saíram deste checklist.
 
