@@ -7,7 +7,7 @@
 - Estado atual: `1.0.40` **publicada como estável em 02/12/2026**. Base
   `1b63b2b`; commit de release `e8fa264`. O gate da publicação tem **543
   testes** (444 Core + 99 App), build Debug/Release 0 avisos/0 erros e smoke
-  1020/780/640 pt/en; o main local em `42cdbc0` tem **544** (445 Core + 99
+  1020/780/640 pt/en; o main local em `0b77030` tem **544** (445 Core + 99
   App), com o teste async novo. O instalador 1.0.40 foi gerado de worktree
   limpo (`1.0.40+e8fa264`, 84.366.785 bytes, SHA-256
   `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`).

@@ -7,11 +7,16 @@ Path to gh.exe. Defaults to "gh" (PATH); use an absolute path when GitHub CLI
 is installed outside PATH.
 
 .DESCRIPTION
-The script refuses to build from a dirty worktree, with a version different
-from Directory.Build.props, or with an existing tag. -Publish additionally
-requires -Channel, an authenticated gh, and the main branch. Use -DryRun to
-validate the inputs and print the steps without building, tagging, pushing or
-publishing.
+The script refuses to build when tracked files are modified, with a version
+different from Directory.Build.props, or with an existing tag. Untracked files
+are ignored because they are not part of the build.
+
+-Publish additionally requires -Channel, an authenticated gh, the main branch
+fast-forwarded to origin/main, and no existing release. The script pushes main,
+creates and pushes the annotated tag, then creates the GitHub release. If the
+release fails after the tag push, it deletes the remote and local tag. Use
+-DryRun to validate the inputs and print the steps without building, tagging,
+pushing or publishing.
 #>
 [CmdletBinding()]
 param(
@@ -66,12 +71,13 @@ function Get-PropsVersion {
 }
 
 function Assert-CleanWorktree {
-    $status = & $git -C $root status --porcelain --untracked-files=normal
+    # Untracked files are not part of the build; tracked changes still block.
+    $status = & $git -C $root status --porcelain --untracked-files=no
     if ($LASTEXITCODE -ne 0) {
         throw 'git status failed.'
     }
     if (@($status).Count -gt 0) {
-        throw "Git worktree is not clean:`n$($status -join "`n")"
+        throw "Git worktree has tracked changes:`n$($status -join "`n")"
     }
 }
 
@@ -125,8 +131,35 @@ function Assert-PublishInputs([string] $GhPath) {
     if ($branch -ne 'main') {
         throw "Publish must run on main; current branch is $branch."
     }
+
+    & $git -C $root fetch origin
+    if ($LASTEXITCODE -ne 0) {
+        throw 'git fetch origin failed.'
+    }
+    $localMain = (& $git -C $root rev-parse main).Trim()
+    $remoteMain = (& $git -C $root rev-parse origin/main).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not compare main with origin/main.'
+    }
+    if ($localMain -ne $remoteMain) {
+        throw "main is not synchronized with origin/main ($localMain vs $remoteMain)."
+    }
+
+    $remoteTag = @(& $git -C $root ls-remote --tags origin "refs/tags/v$Version")
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not query remote tags.'
+    }
+    if ($remoteTag.Count -gt 0) {
+        throw "Remote tag v$Version already exists."
+    }
+
     if (!(Test-Path -LiteralPath (Join-Path $root "docs\release-notes-$Version.md") -PathType Leaf)) {
         throw "Release notes not found: docs\release-notes-$Version.md"
+    }
+
+    & $GhPath release view "v$Version" *> $null
+    if ($LASTEXITCODE -eq 0) {
+        throw "Release v$Version already exists."
     }
 }
 
@@ -175,7 +208,8 @@ if ($DryRun) {
         Write-Host 'Would find the new installer under artifacts\installer-<version>, write its .sha256, and report bytes/SHA-256.'
     }
     if ($Publish) {
-        Write-Host "Would create annotated tag v$Version, push main and the tag, and run gh release create with docs\release-notes-$Version.md."
+        Write-Host "Would push main, create and push annotated tag v$Version, then run gh release create with docs\release-notes-$Version.md."
+        Write-Host "If gh release create fails, would delete the remote and local tag v$Version."
     }
     Write-Host 'DryRun OK. No build, tag, push or release was executed.'
     return
@@ -215,39 +249,66 @@ Write-Host "SHA-256: $($result.SHA256)"
 Write-Host "SHA-256 file: $($result.ShaFile)"
 
 if ($Publish) {
-    Assert-TagAbsent
-    & $git -C $root tag -a "v$Version" -m "CouchPad $Version"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not create tag v$Version."
-    }
-    & $git -C $root push origin main
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not push main.'
-    }
-    & $git -C $root push origin "v$Version"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not push tag v$Version."
-    }
+    $tag = "v$Version"
+    $tagCreated = $false
+    $tagPushed = $false
 
-    $notes = Join-Path $root "docs\release-notes-$Version.md"
-    $releaseArgs = @(
-        'release', 'create', "v$Version",
-        $result.Installer, $result.ShaFile,
-        '--title', "CouchPad $Version",
-        '--notes-file', $notes,
-        '--verify-tag'
-    )
-    if ($Channel -eq 'prerelease') {
-        $releaseArgs += '--prerelease'
+    try {
+        # Push main first so the tag never points to an unpublished commit.
+        & $git -C $root push origin main
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Could not push main.'
+        }
+
+        Assert-TagAbsent
+        & $git -C $root tag -a $tag -m "CouchPad $Version"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not create tag $tag."
+        }
+        $tagCreated = $true
+
+        & $git -C $root push origin $tag
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not push tag $tag."
+        }
+        $tagPushed = $true
+
+        $notes = Join-Path $root "docs\release-notes-$Version.md"
+        $releaseArgs = @(
+            'release', 'create', $tag,
+            $result.Installer, $result.ShaFile,
+            '--title', "CouchPad $Version",
+            '--notes-file', $notes,
+            '--verify-tag'
+        )
+        if ($Channel -eq 'prerelease') {
+            $releaseArgs += '--prerelease'
+        }
+        else {
+            $releaseArgs += '--latest'
+        }
+        & $ghPath @releaseArgs
+        if ($LASTEXITCODE -ne 0) {
+            throw "gh release create failed for $tag."
+        }
+        Write-Host "Published $tag ($Channel)."
     }
-    else {
-        $releaseArgs += '--latest'
+    catch {
+        $releaseError = $_
+        if ($tagPushed) {
+            & $git -C $root push origin ":refs/tags/$tag" *> $null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Could not delete remote tag $tag after the release failure."
+            }
+        }
+        if ($tagCreated) {
+            & $git -C $root tag -d $tag *> $null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Could not delete local tag $tag after the release failure."
+            }
+        }
+        throw $releaseError
     }
-    & $ghPath @releaseArgs
-    if ($LASTEXITCODE -ne 0) {
-        throw "gh release create failed for v$Version."
-    }
-    Write-Host "Published v$Version ($Channel)."
 }
 
 [pscustomobject]@{
