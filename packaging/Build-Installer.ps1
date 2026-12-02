@@ -41,6 +41,11 @@ foreach ($file in @('CouchPad.exe','coreclr.dll','hostfxr.dll','Localization\Str
 foreach ($file in @('CouchPad.Notifications.Windows.exe','couchpad.ico')) {
     if (!(Test-Path -LiteralPath (Join-Path $notifications $file) -PathType Leaf)) { throw "Missing notifications payload file: notifications\$file" }
 }
+# The installer payload ships no debug symbols: remove managed and native PDBs
+# (including notifications\) and fail if any survive.
+Get-ChildItem -LiteralPath $payload -Recurse -File -Filter '*.pdb' | Remove-Item -Force
+$stalePdbs = @(Get-ChildItem -LiteralPath $payload -Recurse -File -Filter '*.pdb')
+if ($stalePdbs.Count) { throw "Debug symbols were found in the payload: $($stalePdbs[0].FullName)" }
 $preflight = Join-Path $build 'preflight'
 & $Dotnet publish (Join-Path $root 'src\CouchPad.Rescue\CouchPad.Rescue.csproj') -c Release -r win-x64 --self-contained true -o $preflight --artifacts-path (Join-Path $build 'build') "-p:Version=$Version" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 if ($LASTEXITCODE) { throw 'Publish failed for installer preflight.' }
