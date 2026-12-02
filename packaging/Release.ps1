@@ -1,9 +1,25 @@
+<#
+.SYNOPSIS
+Builds, hashes and optionally publishes a CouchPad release.
+
+.PARAMETER Gh
+Path to gh.exe. Defaults to "gh" (PATH); use an absolute path when GitHub CLI
+is installed outside PATH.
+
+.DESCRIPTION
+The script refuses to build from a dirty worktree, with a version different
+from Directory.Build.props, or with an existing tag. -Publish additionally
+requires -Channel, an authenticated gh, and the main branch. Use -DryRun to
+validate the inputs and print the steps without building, tagging, pushing or
+publishing.
+#>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version,
     [Parameter(Mandatory)] [string] $Dotnet,
     [Parameter(Mandatory)] [string] $Iscc,
     [ValidateSet('prerelease', 'stable')] [string] $Channel,
+    [string] $Gh = 'gh',
     [switch] $NoBuild,
     [switch] $Publish,
     [switch] $DryRun
@@ -18,6 +34,17 @@ function Resolve-Tool([string] $Path, [string] $Label) {
         throw "$Label not found: $Path"
     }
     return (Resolve-Path -LiteralPath $Path).Path
+}
+
+function Resolve-Gh([string] $Path) {
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        return (Resolve-Path -LiteralPath $Path).Path
+    }
+    $command = Get-Command $Path -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+    throw "gh not found: $Path. Pass -Gh with the gh.exe path or add it to PATH."
 }
 
 function Get-PropsVersion {
@@ -83,17 +110,13 @@ function Write-ShaFile($Installer) {
     }
 }
 
-function Assert-PublishInputs {
+function Assert-PublishInputs([string] $GhPath) {
     if (!$Channel) {
         throw '-Publish requires -Channel prerelease or -Channel stable.'
     }
-    $gh = Get-Command gh -ErrorAction SilentlyContinue
-    if (!$gh) {
-        throw 'gh is required for -Publish but was not found in PATH.'
-    }
-    & $gh.Source auth status *> $null
+    & $GhPath auth status *> $null
     if ($LASTEXITCODE -ne 0) {
-        throw 'gh is not authenticated. Run gh auth login before publishing.'
+        throw "gh is not authenticated at $GhPath. Run gh auth login before publishing."
     }
     $branch = (& $git -C $root rev-parse --abbrev-ref HEAD).Trim()
     if ($LASTEXITCODE -ne 0) {
@@ -123,8 +146,13 @@ if ($propsVersion -ne $Version) {
     }
 }
 
+$ghPath = $null
 if ($Publish) {
-    Assert-PublishInputs
+    if (!$Channel) {
+        throw '-Publish requires -Channel prerelease or -Channel stable.'
+    }
+    $ghPath = Resolve-Gh $Gh
+    Assert-PublishInputs $ghPath
 }
 
 $channelLabel = if ($Channel) { $Channel } else { '(not set)' }
@@ -132,6 +160,7 @@ Write-Host "CouchPad release $Version"
 Write-Host "Channel: $channelLabel"
 Write-Host "Build: $(if ($NoBuild) { 'skipped (-NoBuild)' } else { 'Build-Installer.ps1' })"
 Write-Host "Publish: $(if ($Publish) { 'yes' } else { 'no' })"
+Write-Host "gh: $(if ($Publish) { $ghPath } else { '(not needed)' })"
 Write-Host "DryRun: $(if ($DryRun) { 'yes' } else { 'no' })"
 
 if ($DryRun -and $NoBuild) {
@@ -201,7 +230,6 @@ if ($Publish) {
     }
 
     $notes = Join-Path $root "docs\release-notes-$Version.md"
-    $gh = (Get-Command gh -ErrorAction Stop).Source
     $releaseArgs = @(
         'release', 'create', "v$Version",
         $result.Installer, $result.ShaFile,
@@ -215,7 +243,7 @@ if ($Publish) {
     else {
         $releaseArgs += '--latest'
     }
-    & $gh @releaseArgs
+    & $ghPath @releaseArgs
     if ($LASTEXITCODE -ne 0) {
         throw "gh release create failed for v$Version."
     }
