@@ -28,12 +28,18 @@ foreach ($project in @('App', 'Rescue')) {
 foreach ($suffix in @('exe','dll','deps.json','runtimeconfig.json')) {
     Copy-Item -LiteralPath (Join-Path $rescue "CouchPad.Rescue.$suffix") -Destination $payload
 }
+# The App drops its notifications ProjectReference when CouchPadInstallerPublish=true,
+# so publish the helper explicitly into the payload. The App resolves it at
+# notifications\CouchPad.Notifications.Windows.exe relative to its base directory.
+$notifications = Join-Path $payload 'notifications'
+& $Dotnet publish (Join-Path $root 'src\CouchPad.Notifications.Windows\CouchPad.Notifications.Windows.csproj') -c Release -r win-x64 --self-contained true -o $notifications --artifacts-path (Join-Path $build 'build') "-p:Version=$Version"
+if ($LASTEXITCODE) { throw 'Publish failed for Notifications.' }
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $payload
 foreach ($file in @('CouchPad.exe','coreclr.dll','hostfxr.dll','Localization\Strings.en.json','Localization\Strings.pt-BR.json')) {
     if (!(Test-Path -LiteralPath (Join-Path $payload $file) -PathType Leaf)) { throw "Missing payload file: $file" }
 }
-if (Get-ChildItem -LiteralPath $payload -Recurse | Where-Object Name -match 'CouchPad\.Notifications|^notifications$') {
-    throw 'Experimental notifications were found in the payload.'
+foreach ($file in @('CouchPad.Notifications.Windows.exe','couchpad.ico')) {
+    if (!(Test-Path -LiteralPath (Join-Path $notifications $file) -PathType Leaf)) { throw "Missing notifications payload file: notifications\$file" }
 }
 $preflight = Join-Path $build 'preflight'
 & $Dotnet publish (Join-Path $root 'src\CouchPad.Rescue\CouchPad.Rescue.csproj') -c Release -r win-x64 --self-contained true -o $preflight --artifacts-path (Join-Path $build 'build') "-p:Version=$Version" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
