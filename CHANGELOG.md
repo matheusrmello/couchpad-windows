@@ -17,6 +17,10 @@
   Debug/Release 0/0 e smoke 1020/780/640 pt/en.
 - Documentação sincronizada: `docs/ui-spec.md`, `docs/ui-a11y-checklist.md`,
   `docs/codebase-map.md`, D093 e fila de validação.
+- Instalador gerado de worktree limpo no commit `e8fa264`, com product version
+  `1.0.40+e8fa264`: 84.366.785 bytes, SHA-256
+  `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`.
+  **Preparado, não publicado.**
 
 ## 1.0.39 (2026-12-01, publicado como pré-release em 01/12/2026)
 

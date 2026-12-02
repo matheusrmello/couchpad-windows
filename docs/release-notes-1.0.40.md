@@ -49,9 +49,11 @@ tarefa de recuperação por usuário. A desinstalação remove binários, atalho
 tarefas próprias; configurações e diagnósticos são preservados por projeto.
 
 - Arquivo: `CouchPad-Setup-1.0.40-win-x64.exe`
-- Tamanho: **a preencher após o build**
-- SHA-256: **a preencher após o build**
-- Product version: **a preencher após o build**
+- Tamanho: **84.366.785 bytes**
+- SHA-256: `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`
+- Product version: `1.0.40+e8fa264` (App e rescue `1.0.40.0`)
+
+Instalador gerado de worktree limpo no commit `e8fa264`.
 
 ## Validação
 
