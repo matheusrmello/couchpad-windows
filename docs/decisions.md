@@ -623,9 +623,9 @@ deixa de ser experimental. O histórico abaixo permanece.
   CouchPad.
 - Evidência: instalador `1.0.41` construído do HEAD `bba997f` com Inno Setup 6.7.4
   (125.359.860 bytes, SHA-256
-  `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`), candidato
-  local, não publicado; App, rescue e helper em `1.0.41+bba997f`; payload sem
-  PDBs e helper com aprox. 203 MiB em 494 arquivos; toast testado ao vivo do
+  `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`),
+  publicado como estável em 02/12/2026; App, rescue e helper em `1.0.41+bba997f`;
+  payload sem PDBs e helper com aprox. 203 MiB em 494 arquivos; toast testado ao vivo do
   payload (`SHOWN`, `PRESENT=True`, `REMOVED`), banner sem duplicação, progresso,
   remoção e retrigger; capturas em
   `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-1041-visual\`.

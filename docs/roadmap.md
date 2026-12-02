@@ -1,18 +1,18 @@
 # CouchPad — Roadmap
 
 - Atualizado: 2026-12-02
-- Estado atual: **1.0.40 publicada em 02/12/2026** e **1.0.41 preparada como
-  candidato local, não publicado**. O shell Aurora usa a distribuição equilibrada
+- Estado atual: **1.0.40 publicada em 02/12/2026** e **1.0.41 publicada como
+  estável em 02/12/2026**. O shell Aurora usa a distribuição equilibrada
   de cards e o plano puro de layout; a base `5baf423` tem 547 testes (445 Core +
   102 App) e a notificação nativa de contagem regressiva habilitada por padrão,
-  incluída no payload em `notifications\`. A release 1.0.40 publicada permanece
+  incluída no payload em `notifications\`. A release 1.0.40 permanece
   com 543 testes (444 Core + 99 App).
 - Observação de tamanho: o helper de notificações soma +41 MB ao instalador
   (40.993.075 bytes; runtime .NET e Windows App SDK self-contained). O payload
-  sem PDBs removeu 6 símbolos e 105.145.496 bytes descompactados; o candidato
-  1.0.41 é build local de validação.
-- Publicação: 1.0.39 publicada como pré-release em 01/12/2026; 1.0.40 publicada
-  como estável em 02/12/2026; 1.0.41 ainda não publicada.
+  sem PDBs removeu 6 símbolos e 105.145.496 bytes descompactados; o instalador
+  1.0.41 publicado tem 125.359.860 bytes.
+- Publicação: 1.0.39 publicada como pré-release em 01/12/2026; 1.0.40 e 1.0.41
+  publicadas como estáveis em 02/12/2026.
 - Campo: a 1.0.38 foi validada em campo só em parte; hardware/TV das versões
   pós-1.0.38 continua pendente.
 - Invariantes: 100% gratuito, sem telemetria, sem admin por padrão, fail-closed.
@@ -41,7 +41,7 @@
 | 1.0.38 | 30/11/2026 | 504 | Validada em campo só em parte; retida, não publicada | Filtro Full HD/4K e escala por modo (D091) |
 | 1.0.39 | 01/12/2026 | 532 | Publicada como pré-release | Shell Aurora, remoção da combinação/`KeyChip`, restore/GDI/toggle e testes D086 |
 | 1.0.40 | 02/12/2026 | 543 | Publicada como estável; 543 na publicação, 544 no código `42cdbc0` (HEAD de docs/script na época, `d5db9f4`) | Distribuição 3/2/1, Transição compacta, hero à esquerda e `MainWindowLayout` |
-| 1.0.41 | 02/12/2026 | 547 | Candidato local, não publicado | Notificação nativa de contagem regressiva por padrão e helper no payload |
+| 1.0.41 | 02/12/2026 | 547 | Publicada como estável | Notificação nativa de contagem regressiva por padrão e helper no payload |
 
 ## Pendências de campo
 

@@ -1,6 +1,6 @@
-# CouchPad 1.0.41 — notas de release (candidato)
+# CouchPad 1.0.41 — notas de release
 
-**Candidato local. Não publicado.** Data de preparação: 2026-12-02.
+**Publicado como estável em 02/12/2026.**
 
 CouchPad para Windows 10 1903+ e Windows 11, x64. Distribuição por usuário, com
 runtime .NET incluído, sem ativação, assinatura paga ou telemetria.
@@ -74,7 +74,7 @@ Instalador gerado de worktree limpo no commit `bba997f`, sem PDBs no payload.
   0 avisos/0 erros e smoke 1020/780/640 pt/en.
 - Helper executado direto do payload por 10 s: banner exibido e presente na
   Central (`SHOWN`, `PRESENT=True`), removido ao final (`REMOVED`).
-- Não executado nesta preparação: instalação, reinstalação e desinstalação do
+- Não executado antes da publicação: instalação, reinstalação e desinstalação do
   pacote 1.0.41; validação em TV/hardware; Narrator/NVDA.
 
 ## Suporte

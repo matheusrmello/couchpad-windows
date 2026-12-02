@@ -10,10 +10,10 @@
   1020/780/640 pt/en; o código em `42cdbc0` tem **544** (445 Core + 99 App),
   com o teste async novo. Após o merge da UI de notificações, o HEAD `df7fbdb`
   tem **547** (445 Core + 102 App), build 0/0 e smoke, com o helper no payload e
-  a notificação habilitada por padrão. O candidato **1.0.41** tem base/main
-  `5baf423` (547 testes e helper no payload) e artefato local em `bba997f`
-  (`1.0.41+bba997f`, 125.359.860 bytes, SHA-256 `5AC630D9…E8A32`), não
-  publicado e sem PDBs. O instalador 1.0.40
+  a notificação habilitada por padrão. A **1.0.41** foi publicada como estável
+  em 02/12/2026: base/main `5baf423` (547 testes e helper no payload) e artefato
+  em `bba997f` (`1.0.41+bba997f`, 125.359.860 bytes, SHA-256 `5AC630D9…E8A32`),
+  sem PDBs. O instalador 1.0.40
   foi gerado de worktree limpo (`1.0.40+e8fa264`, 84.366.785 bytes, SHA-256
   `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`).
   Falta instalar/validar em conta padrão e hardware/TV. A 1.0.39 foi publicada
@@ -35,7 +35,7 @@
 | 1.0.38 | **Validada em campo, retida; aceite de hardware/TV pendente** | Gate final `bd80f2b`: 526 testes (85 App + 441 Core), 0/0, smoke e i18n 243/243, aprovado com ressalvas; instalador 1.0.38 instalado e validado em campo, retido; fixes de restore/toggle em `fix/1.0.38-hardening` (`bd80f2b`), não publicados; checklist em `docs/test-checklist-1.0.38.md` |
 | 1.0.39 | **Publicado como pré-release em 01/12/2026** | Aurora, remoção da combinação/`KeyChip`, restore/`VerifySnapshot`, GDI, toggle em `Applying` e testes D086; gate 532 testes (444 Core + 88 App), 0/0, smoke 1020/780/640 e i18n 245/245; instalador `1.0.39+40481e3` (84.369.091 bytes, SHA `2D3E71A9…32D4`); notas em `docs/release-notes-1.0.39.md` |
 | 1.0.40 | **Publicada como estável em 02/12/2026** | Distribuição nova dos cards (3/2/1), Transição compacta a partir de 360 px, subtítulo do hero à esquerda e plano puro `MainWindowLayout`; 11 testes novos; gate 543 testes (444 Core + 99 App) na publicação e 544 (445 Core + 99 App) no código `42cdbc0` (HEAD de docs/script na época, `d5db9f4`); instalador `1.0.40+e8fa264` (84.366.785 bytes, SHA `DC1830E7…9D1E`), não instalado; notas em `docs/release-notes-1.0.40.md` |
-| 1.0.41 | **Candidato local, não publicado** | Notificação nativa de contagem regressiva habilitada por padrão e helper em `notifications\` no payload; 547 testes (445 Core + 102 App), 0/0 e smoke 1020/780/640; notas em `docs/release-notes-1.0.41.md` |
+| 1.0.41 | **Publicada como estável em 02/12/2026** | Notificação nativa de contagem regressiva habilitada por padrão e helper em `notifications\` no payload; 547 testes (445 Core + 102 App), 0/0 e smoke 1020/780/640; notas em `docs/release-notes-1.0.41.md` |
 
 ## Fila, em ordem
 
@@ -369,7 +369,7 @@
 
 ## Próxima ação
 
-Instalar e validar o pacote **1.0.41 candidato** em conta padrão, sem elevação,
+Instalar e validar o pacote **1.0.41 publicado** em conta padrão, sem elevação,
 com o usuário presente. O instalador foi gerado a partir de `bba997f`; falta o
 aceite de instalação, reinstalação, desinstalação e hardware/TV. Use o checklist
 da 1.0.38 como base e confira a distribuição nova dos cards, a Transição
@@ -379,8 +379,8 @@ compacta, o subtítulo do hero e a notificação nativa no app instalado.
   125.359.860 bytes, SHA-256
   `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`,
   product version `1.0.41+bba997f`; App, rescue e helper `1.0.41.0`; payload sem PDBs.
-- Gate do candidato: 547 testes (445 Core + 102 App), 0/0 e smoke
-  1020/780/640 pt/en; o main em `5baf423` tem 547 (445 Core + 102 App). O layout
+- Gate da publicação: 547 testes (445 Core + 102 App), 0/0 e smoke
+  1020/780/640 pt/en; o main tem 547 (445 Core + 102 App). O layout
   tem testes puros e capturas, mas não validação em TV.
 - Riscos a observar no aceite: hardware/TV não validados desde a 1.0.39,
   renderização do layout fora dos breakpoints medidos, leitor de tela manual e

@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## 1.0.41 (2026-12-02, preparado; não publicado)
+## 1.0.41 (2026-12-02, publicado como estável em 02/12/2026)
 
 - Notificação nativa do Windows para a contagem regressiva, na ativação e na
   restauração: banner com título, texto localizado e barra de progresso; o toast
@@ -24,7 +24,7 @@
 - Instalador gerado de worktree limpo no commit `bba997f`, com product version
   `1.0.41+bba997f`: 125.359.860 bytes, SHA-256
   `5AC630D928AB39AFB42D9E87288F28440B7887EFB3354777A7806FB8C45E8A32`.
-  **Preparado, não publicado.**
+  **Publicado como estável em 02/12/2026.**
 
 ## 1.0.40 (2026-12-02, publicado como estável em 02/12/2026)
 
