@@ -34,10 +34,10 @@ falha do toast não bloqueia a automação. A contagem na janela continua ativa.
 
 ## Riscos conhecidos
 
-- **Tamanho do instalador:** o helper self-contained soma +57,7 MB
-  (84.366.785 → 142.091.586 bytes no build de validação 9.9.9), por causa do
+- **Tamanho do instalador:** o helper self-contained soma 57.720.000 bytes
+  (+57,7 MB; 84.366.785 → 142.086.785), por causa do
   runtime .NET e do Windows App SDK self-contained, incluindo `onnxruntime`,
-  `DirectML` e recursos MUI.
+  `DirectML` e recursos MUI (aprox. 203 MiB em 495 arquivos).
 - **Banner depende do Windows:** Focus Assist (Assistente de Foco), notificações
   desativadas para o app ou políticas locais podem ocultar o toast sem afetar a
   automação. O teste no app instalado continua pendente.
@@ -57,13 +57,15 @@ tarefa de recuperação por usuário. A desinstalação remove binários, atalho
 tarefas próprias; configurações e diagnósticos são preservados por projeto.
 
 - Arquivo: `CouchPad-Setup-1.0.41-win-x64.exe`
-- Tamanho: _(preencher após o build)_
-- SHA-256: _(preencher após o build)_
-- Product version: _(preencher após o build)_
+- Tamanho: **142.086.785 bytes**
+- SHA-256: `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`
+- Product version: `1.0.41+3a30f50` (App, rescue e helper `1.0.41.0`)
+
+Instalador gerado de worktree limpo no commit `3a30f50`.
 
 ## Validação
 
-- Gate na base `5baf423`: 547 testes (445 Core + 102 App), build Debug/Release
+- Gate no commit `3a30f50`: 547 testes (445 Core + 102 App), build Debug/Release
   0 avisos/0 erros e smoke 1020/780/640 pt/en.
 - Helper executado direto do payload por 10 s: banner exibido e presente na
   Central (`SHOWN`, `PRESENT=True`), removido ao final (`REMOVED`).

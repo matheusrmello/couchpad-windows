@@ -614,18 +614,19 @@ deixa de ser experimental. O histórico abaixo permanece.
   continua na `docs/validation-queue.md`.
 - Motivo: o helper já funcionava e o usuário confirmou o toast nesta máquina, mas,
   fora do payload, a notificação não existia na instalação normal.
-- Impacto: o instalador cresce 57.724.801 bytes (84.366.785 → 142.091.586,
+- Impacto: o instalador cresce 57.720.000 bytes (84.366.785 → 142.086.785,
   +68,4%) porque o helper leva o runtime .NET e o Windows App SDK self-contained
   (aprox. 203 MiB em 495 arquivos, incluindo `onnxruntime`, `DirectML` e os
   recursos MUI). O helper é isolado: falha, atraso, bloqueio ou descarte da
   notificação não impede nem altera a automação. Sem servidor ou telemetria do
   CouchPad.
-- Evidência: instalador local de validação `9.9.9`, construído do HEAD `df7fbdb`
-  com Inno Setup 6.7.4 (142.091.586 bytes, SHA-256
-  `D29CC47504164B02D10BF2BDD005F0762CEFBA383BAA93B6067656542617B910`), não é
-  release; helper do payload com aprox. 203 MiB em 495 arquivos; toast testado ao
-  vivo do payload (banner sem duplicação, progresso, remoção e retrigger); capturas
-  em `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-notif-visual\`.
+- Evidência: instalador `1.0.41` construído do HEAD `3a30f50` com Inno Setup 6.7.4
+  (142.086.785 bytes, SHA-256
+  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`), candidato
+  local, não publicado; App, rescue e helper em `1.0.41+3a30f50`; helper do
+  payload com aprox. 203 MiB em 495 arquivos; toast testado ao vivo do payload
+  (`SHOWN`, `PRESENT=True`, `REMOVED`), banner sem duplicação, progresso, remoção
+  e retrigger; capturas em `C:\Users\Usuario\OpenBot\Shared\couchpad\qa-notif-visual\`.
 
 ## Formato de nova decisão
 

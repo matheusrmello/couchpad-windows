@@ -11,7 +11,8 @@
   com o teste async novo. Após o merge da UI de notificações, o HEAD `df7fbdb`
   tem **547** (445 Core + 102 App), build 0/0 e smoke, com o helper no payload e
   a notificação habilitada por padrão. O candidato **1.0.41** (`5baf423`) mantém
-  os 547 testes e o helper no payload; instalador local em preparação, não
+  os 547 testes e o helper no payload; instalador local gerado em `3a30f50`
+  (`1.0.41+3a30f50`, 142.086.785 bytes, SHA-256 `D5BEC466…0CA64`), não
   publicado. O instalador 1.0.40
   foi gerado de worktree limpo (`1.0.40+e8fa264`, 84.366.785 bytes, SHA-256
   `DC1830E7FF9A1D502AB701824AC4D52CE35AE06EC5AAEB15ABBD5973385E9D1E`).
@@ -374,7 +375,10 @@ aceite de instalação, reinstalação, desinstalação e hardware/TV. Use o che
 da 1.0.38 como base e confira a distribuição nova dos cards, a Transição
 compacta, o subtítulo do hero e a notificação nativa no app instalado.
 
-- Instalador: _(preencher após o build)_.
+- Instalador: `artifacts/installer-1.0.41/1c6dfcae.../output/CouchPad-Setup-1.0.41-win-x64.exe`,
+  142.086.785 bytes, SHA-256
+  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`,
+  product version `1.0.41+3a30f50`; App, rescue e helper `1.0.41.0`.
 - Gate do candidato: 547 testes (445 Core + 102 App), 0/0 e smoke
   1020/780/640 pt/en; o main em `df7fbdb` tem 547 (445 Core + 102 App). O layout
   tem testes puros e capturas, mas não validação em TV.

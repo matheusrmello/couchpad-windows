@@ -18,6 +18,10 @@
   checklist de a11y; a flag experimental sai das listas.
 - Gate desta preparação: 547 testes (445 Core + 102 App), build Debug/Release
   0 avisos/0 erros e smoke 1020/780/640 pt/en.
+- Instalador gerado de worktree limpo no commit `3a30f50`, com product version
+  `1.0.41+3a30f50`: 142.086.785 bytes, SHA-256
+  `D5BEC466D86810D115AB95AFE27471B7986A5D4355700C2CD2FC8D5B6940CA64`.
+  **Preparado, não publicado.**
 
 ## 1.0.40 (2026-12-02, preparado; não publicado)
 
